@@ -344,6 +344,35 @@
     formulario.querySelector('button[type="submit"]').disabled = true;
   }
 
+  // iOS puede restaurar una página existente sin volver a ejecutar el bloque inicial.
+  // Al mostrarla de nuevo, leer otra vez los parámetros que sigan en la URL.
+  window.addEventListener("pageshow", () => {
+    const parametrosActuales = new URLSearchParams(window.location.search);
+    const operadorActual =
+      parametrosActuales.get("entry.51684031") || parametrosActuales.get("o") || "";
+    const clienteActual =
+      parametrosActuales.get("entry.1166786524") || parametrosActuales.get("c") || "";
+    const tipoActual =
+      parametrosActuales.get("entry.1764256793") || parametrosActuales.get("t") || "";
+
+    const enlaceActualValido =
+      Boolean(operadorActual.trim()) &&
+      Boolean(clienteActual.trim()) &&
+      ["Programada", "No programada"].includes(tipoActual);
+
+    if (!enlaceActualValido) return;
+
+    document.getElementById("cliente").value = clienteActual;
+    document.getElementById("operador").value = operadorActual;
+    document.getElementById("tipo").value = tipoActual;
+
+    document.getElementById("cliente").readOnly = true;
+    document.getElementById("operador").readOnly = true;
+    document.getElementById("tipo").disabled = true;
+    document.getElementById("estadoUsuario").textContent =
+      "Visita cargada desde WhatsApp. Cliente, operador y tipo están bloqueados.";
+  });
+
   let db = null;
   let sincronizacionEnCurso = false;
   let conexionDisponible = navigator.onLine;
