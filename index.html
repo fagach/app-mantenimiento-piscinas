@@ -129,8 +129,11 @@
   <p id="estadoSesion" class="indicador indicador-sesion" role="status" aria-live="polite">
     Verificando sesión de Google...
   </p>
+  <p id="estadoInternet" class="indicador indicador-conexion" role="status" aria-live="polite">
+    Comprobando acceso a Internet...
+  </p>
   <p id="estadoConexion" class="indicador indicador-conexion" role="status" aria-live="polite">
-    Comprobando conexión...
+    Comprobando comunicación con la aplicación...
   </p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
@@ -376,9 +379,11 @@
   let db = null;
   let sincronizacionEnCurso = false;
   let conexionDisponible = navigator.onLine;
+  let internetDisponible = false;
   let intervaloComprobacionConexion = null;
   let intervaloReintentoSincronizacion = null;
   let comprobacionConexionEnCurso = false;
+  let comprobacionInternetEnCurso = false;
   
 const ID_CLIENTE_OAUTH =
   "487769683106-m3ofsngsbmbpk0akjtvbmbnhdjml4pgb.apps.googleusercontent.com";
@@ -394,6 +399,7 @@ let restauracionSesionSolicitada = false;
 const estadoUsuario = document.getElementById("estadoUsuario");
 const estadoSesion = document.getElementById("estadoSesion");
 const estadoConexion = document.getElementById("estadoConexion");
+const estadoInternet = document.getElementById("estadoInternet");
 let googleIdentityInicializado = false;
 
 function actualizarUbicacionBotonGoogle() {
@@ -431,14 +437,50 @@ if (scriptGoogle) {
 }
 
 function actualizarEstadoConexion() {
+  const etiqueta = sessionTokenPWA
+    ? "Apps Script"
+    : "Conexión de la aplicación";
   estadoConexion.textContent = conexionDisponible
-    ? "Internet: conectado"
-    : "Internet: sin conexión";
+    ? etiqueta + ": disponible"
+    : etiqueta + ": sin respuesta";
+}
+
+// Esta prueba independiente distingue el acceso a Internet de la respuesta
+// de Apps Script. No modifica registros ni participa en la sincronización.
+async function comprobarInternet() {
+  if (comprobacionInternetEnCurso) return;
+  comprobacionInternetEnCurso = true;
+
+  const controlador = new AbortController();
+  const limite = setTimeout(() => controlador.abort(), 7000);
+
+  try {
+    await fetch("https://www.gstatic.com/generate_204", {
+      method: "GET",
+      mode: "no-cors",
+      cache: "no-store",
+      signal: controlador.signal
+    });
+    internetDisponible = true;
+  } catch (error) {
+    // Si falla esta prueba, no se afirma que no exista Internet:
+    // solo que no se pudo confirmar el acceso al punto de comprobación.
+    internetDisponible = false;
+  } finally {
+    clearTimeout(limite);
+    comprobacionInternetEnCurso = false;
+    estadoInternet.textContent = internetDisponible
+      ? "Internet: conectado"
+      : "Internet: sin confirmar";
+  }
 }
 
 function iniciarComprobacionConexion() {
   if (intervaloComprobacionConexion !== null) return;
-  intervaloComprobacionConexion = setInterval(comprobarConexionReal, 5000);
+  intervaloComprobacionConexion = setInterval(() => {
+    comprobarInternet();
+    comprobarConexionReal();
+  }, 5000);
 }
 
 async function comprobarConexionReal() {
@@ -535,6 +577,7 @@ async function actualizarAvisoPendientes() {
 }
 
 actualizarEstadoConexion();
+comprobarInternet();
 actualizarEstadoSesion(
   conexionDisponible
     ? "Verificando sesión de Google..."
@@ -1889,20 +1932,26 @@ async function solicitarServidor(solicitud) {
 }
 
 window.addEventListener("online", () => {
+  comprobarInternet();
   comprobarConexionReal().then(intentarSincronizacionAutomatica);
+});
+
+window.addEventListener("offline", () => {
+  comprobarInternet();
 });
 
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
-    // Al volver al primer plano, no confiar en el estado interno:
-    // el navegador puede no haber notificado el cambio de conectividad.
+    // Al volver al primer plano, comprobar por separado Internet y Apps Script.
+    comprobarInternet();
     comprobarConexionReal().then(intentarSincronizacionAutomatica);
   }
 });
 
 window.addEventListener("pageshow", () => {
   // pageshow también se dispara al restaurar una PWA desde segundo plano
-  // o desde la caché de navegación. Verificar siempre con Apps Script.
+  // o desde la caché de navegación. Comprobar Internet y Apps Script.
+  comprobarInternet();
   comprobarConexionReal().then(intentarSincronizacionAutomatica);
 });
 
