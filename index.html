@@ -453,6 +453,8 @@ async function comprobarConexionReal() {
     }
 
     const conexionSeRecupero = !conexionDisponible;
+    const debeRestaurarSesion =
+      conexionSeRecupero || !ventanaPuenteAutorizada;
     conexionDisponible = true;
     actualizarEstadoConexion();
 
@@ -461,7 +463,7 @@ async function comprobarConexionReal() {
       intervaloComprobacionConexion = null;
     }
 
-    if (conexionSeRecupero || !ventanaPuenteAutorizada) {
+    if (debeRestaurarSesion) {
       // Invalida el canal anterior y espera el nuevo handshake de Apps Script.
       ventanaPuenteAutorizada = null;
       origenPuenteAutorizado = null;
@@ -483,7 +485,7 @@ async function comprobarConexionReal() {
       }
     }
 
-    if (db && (conexionSeRecupero || !ventanaPuenteAutorizada)) {
+    if (db && debeRestaurarSesion) {
       await restaurarSesionGuardada();
     }
   } catch (error) {
