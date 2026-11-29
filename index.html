@@ -450,7 +450,10 @@ async function comprobarConexionReal() {
     // navigator.onLine solo descarta la ausencia total de red.
     // La confirmación real, cuando existe una sesión guardada, se hace
     // consultando validarSesion en nuestro propio Apps Script.
-    if (!navigator.onLine) {
+    // En iOS, navigator.onLine puede tardar en reflejar la reconexión.
+    // Si hay una sesión guardada, comprobamos la conexión real con Apps Script
+    // en lugar de descartar el intento basándonos únicamente en ese indicador.
+    if (!navigator.onLine && !(db && sessionTokenPWA)) {
       throw new Error("El dispositivo indica que no hay conexión de red.");
     }
 
