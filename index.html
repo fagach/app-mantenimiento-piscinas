@@ -444,7 +444,6 @@ async function comprobarConexionReal() {
   if (comprobacionConexionEnCurso) return;
   comprobacionConexionEnCurso = true;
 
-  let etapaDiagnostico = "Comprobación inicial de red";
 
   try {
     // navigator.onLine solo descarta la ausencia total de red.
@@ -466,7 +465,6 @@ async function comprobarConexionReal() {
     }
 
     if (debeRestaurarSesion) {
-      etapaDiagnostico = "Restableciendo el Puente con Apps Script";
       // Invalida el canal anterior y espera el nuevo handshake de Apps Script.
       ventanaPuenteAutorizada = null;
       origenPuenteAutorizado = null;
@@ -478,59 +476,24 @@ async function comprobarConexionReal() {
       // Esta acción es de solo lectura: valida la sesión y el usuario autorizado.
       // Una respuesta de sesión vencida también confirma que Apps Script respondió;
       // restaurarSesionGuardada gestionará el aviso y solicitará nuevo acceso.
-      etapaDiagnostico = "Esperando autorización PUENTE_LISTO y respuesta de Apps Script";
       const resultado = await solicitarServidor({
         accion: "validarSesion",
         sessionToken: sessionTokenPWA
       });
 
-      etapaDiagnostico = "Respuesta recibida de Apps Script";
       if (!resultado || typeof resultado !== "object") {
         throw new Error("Apps Script devolvió una respuesta no válida.");
       }
-    } else if (db) {
-      etapaDiagnostico = "Puente disponible; no hay sesión guardada que validar";
     }
 
     if (db && debeRestaurarSesion) {
-      etapaDiagnostico = "Restaurando la sesión guardada";
       await restaurarSesionGuardada();
     }
 
-    console.info("[Diagnóstico conexión] Comprobación completada:", {
-      navigatorOnline: navigator.onLine,
-      puenteAutorizado: Boolean(ventanaPuenteAutorizada),
-      origenPuente: origenPuenteAutorizado || "sin autorizar",
-      sesionGuardada: Boolean(sessionTokenPWA)
-    });
   } catch (error) {
-    const mensajeError = String(error && error.message ? error.message : error);
-    let detalleEtapa = etapaDiagnostico;
-
-    if (/No se pudo establecer comunicación con Apps Script/i.test(mensajeError)) {
-      detalleEtapa = "Handshake: no se recibió PUENTE_LISTO a tiempo";
-    } else if (/El servidor no respondió dentro del tiempo esperado/i.test(mensajeError)) {
-      detalleEtapa = "Apps Script: el Puente fue contactado, pero el servidor no respondió a tiempo";
-    } else if (/Falta la acción o la credencial/i.test(mensajeError)) {
-      detalleEtapa = "Solicitud: faltó la acción o la credencial requerida";
-    } else if (/respuesta.*no válida|respuesta.*vacía/i.test(mensajeError)) {
-      detalleEtapa = "Respuesta de Apps Script no válida";
-    }
-
-    console.error("[Diagnóstico conexión] Falló la comprobación:", {
-      etapa: detalleEtapa,
-      error: mensajeError,
-      navigatorOnline: navigator.onLine,
-      puenteAutorizado: Boolean(ventanaPuenteAutorizada),
-      origenPuente: origenPuenteAutorizado || "sin autorizar"
-    });
-
-    // Mostrar el motivo concreto; no iniciar ni forzar la sincronización.
+    // Sin respuesta del puente/servidor, no se permite iniciar la sincronización.
     conexionDisponible = false;
     actualizarEstadoConexion();
-    estadoConexion.textContent =
-      "Internet: sin conexión verificada. Diagnóstico: " +
-      detalleEtapa + ". " + mensajeError;
     iniciarComprobacionConexion();
   } finally {
     comprobacionConexionEnCurso = false;
