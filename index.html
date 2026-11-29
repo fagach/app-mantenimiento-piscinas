@@ -1894,20 +1894,16 @@ window.addEventListener("online", () => {
 
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
-    if (!conexionDisponible) {
-      comprobarConexionReal().then(intentarSincronizacionAutomatica);
-    } else {
-      intentarSincronizacionAutomatica();
-    }
+    // Al volver al primer plano, no confiar en el estado interno:
+    // el navegador puede no haber notificado el cambio de conectividad.
+    comprobarConexionReal().then(intentarSincronizacionAutomatica);
   }
 });
 
 window.addEventListener("pageshow", () => {
-  if (!conexionDisponible) {
-    comprobarConexionReal().then(intentarSincronizacionAutomatica);
-  } else {
-    intentarSincronizacionAutomatica();
-  }
+  // pageshow también se dispara al restaurar una PWA desde segundo plano
+  // o desde la caché de navegación. Verificar siempre con Apps Script.
+  comprobarConexionReal().then(intentarSincronizacionAutomatica);
 });
 
 if (!conexionDisponible) iniciarComprobacionConexion();
