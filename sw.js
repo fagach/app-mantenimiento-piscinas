@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "mantenimiento-piscinas-v10";
+const CACHE_NAME = "mantenimiento-piscinas-v11";
 
 const ARCHIVOS = [
   "./",
