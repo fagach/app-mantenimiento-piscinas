@@ -444,20 +444,13 @@ async function comprobarConexionReal() {
   if (comprobacionConexionEnCurso) return;
   comprobacionConexionEnCurso = true;
 
-  let temporizadorConexion = null;
-
   try {
-    // Evita que una petición bloqueada deje la comprobación ocupada indefinidamente.
-    const controlador = new AbortController();
-    temporizadorConexion = setTimeout(() => controlador.abort(), 8000);
-
-    // Comprueba conectividad real sin depender de navigator.onLine ni de la caché.
-    await fetch("https://www.google.com/generate_204", {
-      method: "GET",
-      mode: "no-cors",
-      cache: "no-store",
-      signal: controlador.signal
-    });
+    // navigator.onLine solo descarta la ausencia total de red.
+    // La confirmación real, cuando existe una sesión guardada, se hace
+    // consultando validarSesion en nuestro propio Apps Script.
+    if (!navigator.onLine) {
+      throw new Error("El dispositivo indica que no hay conexión de red.");
+    }
 
     const conexionSeRecupero = !conexionDisponible;
     conexionDisponible = true;
@@ -469,23 +462,36 @@ async function comprobarConexionReal() {
     }
 
     if (conexionSeRecupero || !ventanaPuenteAutorizada) {
-      // Invalida el canal anterior y prepara la espera antes de recargar el iframe.
-      // Así, la restauración de sesión espera el nuevo handshake de Apps Script.
+      // Invalida el canal anterior y espera el nuevo handshake de Apps Script.
       ventanaPuenteAutorizada = null;
       origenPuenteAutorizado = null;
       crearPromesaPuenteListo();
       iframePuente.src = URL_SERVIDOR;
     }
 
+    if (db && sessionTokenPWA) {
+      // Esta acción es de solo lectura: valida la sesión y el usuario autorizado.
+      // Una respuesta de sesión vencida también confirma que Apps Script respondió;
+      // restaurarSesionGuardada gestionará el aviso y solicitará nuevo acceso.
+      const resultado = await solicitarServidor({
+        accion: "validarSesion",
+        sessionToken: sessionTokenPWA
+      });
+
+      if (!resultado || typeof resultado !== "object") {
+        throw new Error("Apps Script devolvió una respuesta no válida.");
+      }
+    }
+
     if (db && (conexionSeRecupero || !ventanaPuenteAutorizada)) {
       await restaurarSesionGuardada();
     }
   } catch (error) {
+    // Sin respuesta del puente/servidor, no se permite iniciar la sincronización.
     conexionDisponible = false;
     actualizarEstadoConexion();
     iniciarComprobacionConexion();
   } finally {
-    if (temporizadorConexion !== null) clearTimeout(temporizadorConexion);
     comprobacionConexionEnCurso = false;
   }
 }
