@@ -377,6 +377,7 @@
   let sincronizacionEnCurso = false;
   let conexionDisponible = navigator.onLine;
   let intervaloComprobacionConexion = null;
+  let intervaloReintentoSincronizacion = null;
   let comprobacionConexionEnCurso = false;
   
 const ID_CLIENTE_OAUTH =
@@ -1352,6 +1353,31 @@ async function sincronizarPendientes() {
     sincronizacionEnCurso = false;
   }
 }
+
+// Reintenta visitas pendientes cada 30 segundos cuando hay conexión y sesión.
+// iOS puede suspender temporizadores en segundo plano; pageshow/visibilitychange
+// permiten reanudar el intento cuando la PWA vuelve al primer plano.
+async function intentarSincronizacionAutomatica() {
+  if (!db || !conexionDisponible || !sessionTokenPWA || autenticacionEnCurso || sincronizacionEnCurso) {
+    return;
+  }
+  try {
+    const registros = await obtenerTodas();
+    if (registros.some(registro => registro.estado === "Pendiente de sincronización")) {
+      await sincronizarPendientes();
+    }
+  } catch (error) {
+    console.error("No se pudo comprobar la cola de sincronización:", error);
+  }
+}
+
+function iniciarReintentosSincronizacion() {
+  if (intervaloReintentoSincronizacion !== null) return;
+  intervaloReintentoSincronizacion = setInterval(
+    intentarSincronizacionAutomatica,
+    30000
+  );
+}
   
   async function migrarRegistrosAntiguos() {
     const antiguos = leerRegistrosAntiguos();
@@ -1641,6 +1667,7 @@ async function mostrarRegistros() {
         await new Promise(resolve => document.addEventListener("DOMContentLoaded", resolve, { once: true }));
       }
       await restaurarSesionGuardada();
+      iniciarReintentosSincronizacion();
       estado.textContent = migrados
         ? `Almacenamiento preparado. Se copiaron ${migrados} registro(s) anteriores.`
         : "Almacenamiento local preparado. Las nuevas visitas se guardarán en IndexedDB.";
@@ -1859,17 +1886,25 @@ async function solicitarServidor(solicitud) {
 }
 
 window.addEventListener("online", () => {
-  comprobarConexionReal();
+  comprobarConexionReal().then(intentarSincronizacionAutomatica);
 });
 
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && !conexionDisponible) {
-    comprobarConexionReal();
+  if (document.visibilityState === "visible") {
+    if (!conexionDisponible) {
+      comprobarConexionReal().then(intentarSincronizacionAutomatica);
+    } else {
+      intentarSincronizacionAutomatica();
+    }
   }
 });
 
 window.addEventListener("pageshow", () => {
-  if (!conexionDisponible) comprobarConexionReal();
+  if (!conexionDisponible) {
+    comprobarConexionReal().then(intentarSincronizacionAutomatica);
+  } else {
+    intentarSincronizacionAutomatica();
+  }
 });
 
 if (!conexionDisponible) iniciarComprobacionConexion();
