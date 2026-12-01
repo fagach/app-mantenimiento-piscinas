@@ -103,11 +103,21 @@
 
     .error.visible { display: block; }
 
-    .indicador {
+    .resumen-estados {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
       margin: 8px 0;
-      padding: 9px 11px;
+    }
+
+    .indicador {
+      display: inline-block;
+      margin: 0;
+      padding: 6px 8px;
       border-radius: 7px;
-      font-size: 14px;
+      font-size: 12px;
+      line-height: 1.25;
       font-weight: bold;
     }
 
@@ -140,15 +150,17 @@
   <h1>Mantenimiento de Piscinas</h1>
   <div id="accesoGoogle">
   <p class="note"><strong>Acceso al sistema</strong></p>
-  <p id="estadoSesion" class="indicador indicador-sesion" role="status" aria-live="polite">
-    Verificando sesión de Google...
-  </p>
-  <p id="estadoInternet" class="indicador indicador-conexion" role="status" aria-live="polite">
-    Comprobando acceso a Internet...
-  </p>
-  <p id="estadoConexion" class="indicador indicador-conexion" role="status" aria-live="polite">
-    Comprobando comunicación con la aplicación...
-  </p>
+  <div class="resumen-estados">
+    <p id="estadoSesion" class="indicador indicador-sesion" role="status" aria-live="polite">
+      Verificando sesión de Google...
+    </p>
+    <p id="estadoInternet" class="indicador indicador-conexion" role="status" aria-live="polite">
+      Comprobando acceso a Internet...
+    </p>
+    <p id="estadoConexion" class="indicador indicador-conexion" role="status" aria-live="polite">
+      Comprobando comunicación con la aplicación...
+    </p>
+  </div>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
