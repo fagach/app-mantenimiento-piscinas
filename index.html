@@ -1506,9 +1506,17 @@ function iniciarReintentosSincronizacion() {
 async function mostrarRegistros() {
   lista.replaceChildren();
 
-  const registros = (await obtenerTodas()).sort(
-    (a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime()
-  );
+  // Mostrar únicamente visitas de los últimos 8 días.
+  // Los registros antiguos permanecen en IndexedDB y no se eliminan.
+  const limiteFecha = Date.now() - 8 * 24 * 60 * 60 * 1000;
+  const registros = (await obtenerTodas())
+    .filter(registro => {
+      const fechaRegistro = new Date(registro.fecha).getTime();
+      return Number.isFinite(fechaRegistro) && fechaRegistro >= limiteFecha;
+    })
+    .sort(
+      (a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime()
+    );
 
   if (registros.length === 0) {
     const li = document.createElement("li");
