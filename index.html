@@ -315,6 +315,19 @@
     Boolean(visitaDesdeEnlace.cliente.trim()) &&
     ["Programada", "No programada"].includes(visitaDesdeEnlace.tipo);
 
+  // Una visita solo puede registrarse si la PWA recibió un enlace personalizado válido.
+  let visitaAutorizadaPorEnlace = enlaceVisitaValido;
+  let guardandoVisita = false;
+  const botonGuardarVisita = formulario.querySelector('button[type="submit"]');
+
+  function bloquearAccesoSinEnlace(mensaje) {
+    document.getElementById("cliente").readOnly = true;
+    document.getElementById("operador").readOnly = true;
+    document.getElementById("tipo").disabled = true;
+    botonGuardarVisita.disabled = true;
+    if (mensaje) document.getElementById("estadoUsuario").textContent = mensaje;
+  }
+
   function aplicarParametrosVisita() {
     if (!enlaceVisitaValido) return;
 
@@ -325,6 +338,8 @@
     document.getElementById("cliente").readOnly = true;
     document.getElementById("operador").readOnly = true;
     document.getElementById("tipo").disabled = true;
+    visitaAutorizadaPorEnlace = true;
+    botonGuardarVisita.disabled = false;
   }
 
   function quitarParametrosVisitaURL() {
@@ -355,7 +370,11 @@
     operador.defaultValue = "";
     operador.readOnly = false;
     tipo.selectedIndex = 0;
-    tipo.disabled = false;
+    tipo.disabled = true;
+    cliente.readOnly = true;
+    operador.readOnly = true;
+    visitaAutorizadaPorEnlace = false;
+    botonGuardarVisita.disabled = true;
 
     quitarParametrosVisitaURL();
   }
@@ -368,9 +387,13 @@
     document.getElementById("estadoUsuario").textContent =
       "Visita cargada desde WhatsApp. Cliente, operador y tipo están bloqueados.";
   } else if (hayParametrosVisita) {
-    document.getElementById("estadoUsuario").textContent =
-      "El enlace de visita está incompleto o contiene datos no válidos. Ábrelo nuevamente desde WhatsApp.";
-    formulario.querySelector('button[type="submit"]').disabled = true;
+    bloquearAccesoSinEnlace(
+      "El enlace de visita está incompleto o contiene datos no válidos. Ábrelo nuevamente desde WhatsApp."
+    );
+  } else {
+    bloquearAccesoSinEnlace(
+      "Para registrar una visita, abre la PWA desde el enlace personalizado de WhatsApp."
+    );
   }
 
   // iOS puede restaurar una página existente sin volver a ejecutar el bloque inicial.
@@ -398,6 +421,8 @@
     document.getElementById("cliente").readOnly = true;
     document.getElementById("operador").readOnly = true;
     document.getElementById("tipo").disabled = true;
+    visitaAutorizadaPorEnlace = true;
+    botonGuardarVisita.disabled = false;
     document.getElementById("estadoUsuario").textContent =
       "Visita cargada desde WhatsApp. Cliente, operador y tipo están bloqueados.";
   });
@@ -1559,6 +1584,16 @@ async function mostrarRegistros() {
   formulario.addEventListener("submit", async event => {
     event.preventDefault();
 
+    if (!visitaAutorizadaPorEnlace || guardandoVisita) {
+      bloquearAccesoSinEnlace(
+        "No hay una visita autorizada. Abre la PWA desde el enlace personalizado de WhatsApp."
+      );
+      return;
+    }
+
+    guardandoVisita = true;
+    botonGuardarVisita.disabled = true;
+
     let cantidadesValidas = true;
     camposCantidad.forEach(campo => {
       if (!validarCantidad(campo)) cantidadesValidas = false;
@@ -1566,6 +1601,8 @@ async function mostrarRegistros() {
 
     if (!cantidadesValidas) {
       estado.textContent = "Revisa las cantidades marcadas antes de guardar.";
+      guardandoVisita = false;
+      botonGuardarVisita.disabled = false;
       return;
     }
 
@@ -1657,6 +1694,9 @@ async function mostrarRegistros() {
 
       formulario.reset();
       limpiarParametrosVisita();
+      document.getElementById("estadoUsuario").textContent =
+        "Visita guardada. Para registrar otra, abre el siguiente enlace personalizado de WhatsApp.";
+      guardandoVisita = false;
       camposCantidad.forEach(campo => mostrarError(campo, ""));
       await mostrarRegistros();
 
@@ -1671,6 +1711,9 @@ async function mostrarRegistros() {
 
         formulario.reset();
         limpiarParametrosVisita();
+        document.getElementById("estadoUsuario").textContent =
+          "Visita guardada. Para registrar otra, abre el siguiente enlace personalizado de WhatsApp.";
+        guardandoVisita = false;
         camposCantidad.forEach(campo => mostrarError(campo, ""));
 
         try {
@@ -1681,6 +1724,8 @@ async function mostrarRegistros() {
       } else {
         estado.textContent =
           "No se pudo confirmar el guardado local. Comprueba el espacio disponible del navegador antes de volver a intentarlo.";
+        guardandoVisita = false;
+        botonGuardarVisita.disabled = false;
       }
     }
   });
