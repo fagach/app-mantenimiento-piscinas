@@ -111,6 +111,10 @@
       margin-top: 2px;
     }
 
+    .cantidad-row.campo-acceso-row {
+      grid-template-columns: minmax(0, 1fr) minmax(112px, 55%);
+    }
+
     .cantidad-row label {
       margin: 0;
     }
@@ -230,13 +234,13 @@
   <input id="cliente" name="cliente" type="text"
          autocomplete="off" required>
 
-  <div class="cantidad-row">
+  <div class="cantidad-row campo-acceso-row">
     <label for="operador">Operador</label>
     <input id="operador" name="operador" type="text"
            autocomplete="off" required>
   </div>
 
-  <div class="cantidad-row">
+  <div class="cantidad-row campo-acceso-row">
     <label for="tipo">Tipo de visita</label>
     <select id="tipo" name="tipo" required>
       <option value="" selected disabled>Selecciona el tipo de visita</option>
