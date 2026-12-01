@@ -103,6 +103,28 @@
 
     .error.visible { display: block; }
 
+    .cantidad-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(112px, 42%);
+      align-items: center;
+      column-gap: 12px;
+      margin-top: 16px;
+    }
+
+    .cantidad-row label {
+      margin: 0;
+    }
+
+    .cantidad-row input {
+      width: 100%;
+      min-width: 0;
+      margin: 0;
+    }
+
+    .cantidad-row .error {
+      grid-column: 1 / -1;
+    }
+
     .resumen-estados {
       display: flex;
       flex-wrap: wrap;
@@ -219,25 +241,33 @@
     Limpieza de Bordes
   </label>
 
-  <label for="cloro">Cloro (Lbs)</label>
-  <input class="cantidad" id="cloro" name="cloro"
-         type="text" inputmode="decimal" placeholder="Ej.: 1,5">
-  <div class="error" id="error-cloro" aria-live="polite"></div>
+  <div class="cantidad-row">
+    <label for="cloro">Cloro (Lbs)</label>
+    <input class="cantidad" id="cloro" name="cloro"
+           type="text" inputmode="decimal" placeholder="Ej.: 1,5">
+    <div class="error" id="error-cloro" aria-live="polite"></div>
+  </div>
 
-  <label for="pastilla">Pastilla (Unid)</label>
-  <input class="cantidad" id="pastilla" name="pastilla"
-         type="text" inputmode="decimal" placeholder="Ej.: 1">
-  <div class="error" id="error-pastilla" aria-live="polite"></div>
+  <div class="cantidad-row">
+    <label for="pastilla">Pastilla (Unid)</label>
+    <input class="cantidad" id="pastilla" name="pastilla"
+           type="text" inputmode="decimal" placeholder="Ej.: 1">
+    <div class="error" id="error-pastilla" aria-live="polite"></div>
+  </div>
 
-  <label for="floculante">Floculante (Lts)</label>
-  <input class="cantidad" id="floculante" name="floculante"
-         type="text" inputmode="decimal" placeholder="Ej.: 0,5">
-  <div class="error" id="error-floculante" aria-live="polite"></div>
+  <div class="cantidad-row">
+    <label for="floculante">Floculante (Lts)</label>
+    <input class="cantidad" id="floculante" name="floculante"
+           type="text" inputmode="decimal" placeholder="Ej.: 0,5">
+    <div class="error" id="error-floculante" aria-live="polite"></div>
+  </div>
 
-  <label for="sal">Sal (Kgs)</label>
-  <input class="cantidad" id="sal" name="sal"
-         type="text" inputmode="decimal" placeholder="Ej.: 2,5">
-  <div class="error" id="error-sal" aria-live="polite"></div>
+  <div class="cantidad-row">
+    <label for="sal">Sal (Kgs)</label>
+    <input class="cantidad" id="sal" name="sal"
+           type="text" inputmode="decimal" placeholder="Ej.: 2,5">
+    <div class="error" id="error-sal" aria-live="polite"></div>
+  </div>
 
   <label class="checkbox-label">
     <input type="checkbox" id="limpiezaFiltro" name="limpiezaFiltro">
