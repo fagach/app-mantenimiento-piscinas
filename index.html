@@ -1536,10 +1536,12 @@ async function mostrarRegistros() {
     const tieneFotoNovedades =
       registro.fotoNovedades instanceof Blob;
 
+    const estadoVisita = registro.estado || "Estado no disponible";
+
     li.textContent =
-      `${registro.cliente} — ${registro.tipo} — ${fecha}` +
+      `${registro.cliente} — `${registro.tipo}"} — `${fecha}"} — `${estadoVisita}"}` +
       `${tieneFotoMantenimiento ? " — Foto mantenimiento guardada" : ""}` +
-      `${tieneFotoNovedades ? " — Foto novedades guardada" : ""}`;
+      `${tieneFotoNovedades ? " — Foto novedades guardada" : ""}`
 
     lista.appendChild(li);
   });
