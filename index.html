@@ -45,6 +45,20 @@
       font-weight: bold;
     }
 
+    label.checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    input[type="checkbox"] {
+      width: auto;
+      margin: 0;
+      padding: 0;
+      flex: 0 0 auto;
+    }
+
     input, select, textarea, button {
       width: 100%;
       margin-top: 7px;
@@ -178,17 +192,17 @@
     <option value="No programada">No programada</option>
   </select>
 
-  <label>
+  <label class="checkbox-label">
     <input type="checkbox" id="aspirada" name="aspirada">
     Aspirada
   </label>
 
-  <label>
+  <label class="checkbox-label">
     <input type="checkbox" id="cepillada" name="cepillada">
     Cepillada
   </label>
 
-  <label>
+  <label class="checkbox-label">
     <input type="checkbox" id="limpiezaBordes" name="limpiezaBordes">
     Limpieza de Bordes
   </label>
@@ -213,22 +227,22 @@
          type="text" inputmode="decimal" placeholder="Ej.: 2,5">
   <div class="error" id="error-sal" aria-live="polite"></div>
 
-  <label>
+  <label class="checkbox-label">
     <input type="checkbox" id="limpiezaFiltro" name="limpiezaFiltro">
     Limpieza Filtro
   </label>
 
-  <label>
+  <label class="checkbox-label">
     <input type="checkbox" id="limpiezaCuba" name="limpiezaCuba">
     Limpieza Cuba
   </label>
 
-  <label>
+  <label class="checkbox-label">
     <input type="checkbox" id="limpiezaImpulsor" name="limpiezaImpulsor">
     Limpieza Impulsor
   </label>
 
-  <label>
+  <label class="checkbox-label">
     <input type="checkbox" id="bombaMantenimiento" name="bombaMantenimiento">
     Bajada de Nivel
   </label>
