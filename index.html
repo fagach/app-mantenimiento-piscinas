@@ -115,7 +115,8 @@
       margin: 0;
     }
 
-    .cantidad-row input {
+    .cantidad-row input,
+    .cantidad-row select {
       width: 100%;
       min-width: 0;
       margin: 0;
@@ -229,16 +230,20 @@
   <input id="cliente" name="cliente" type="text"
          autocomplete="off" required>
 
-  <label for="operador">Operador</label>
-  <input id="operador" name="operador" type="text"
-         autocomplete="off" required>
+  <div class="cantidad-row">
+    <label for="operador">Operador</label>
+    <input id="operador" name="operador" type="text"
+           autocomplete="off" required>
+  </div>
 
-  <label for="tipo">Tipo de visita</label>
-  <select id="tipo" name="tipo" required>
-    <option value="" selected disabled>Selecciona el tipo de visita</option>
-    <option value="Programada">Programada</option>
-    <option value="No programada">No programada</option>
-  </select>
+  <div class="cantidad-row">
+    <label for="tipo">Tipo de visita</label>
+    <select id="tipo" name="tipo" required>
+      <option value="" selected disabled>Selecciona el tipo de visita</option>
+      <option value="Programada">Programada</option>
+      <option value="No programada">No programada</option>
+    </select>
+  </div>
 
   <label class="checkbox-label">
     <input type="checkbox" id="aspirada" name="aspirada">
