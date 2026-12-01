@@ -1539,9 +1539,9 @@ async function mostrarRegistros() {
     const estadoVisita = registro.estado || "Estado no disponible";
 
     li.textContent =
-      `${registro.cliente} — `${registro.tipo}"} — `${fecha}"} — `${estadoVisita}"}` +
-      `${tieneFotoMantenimiento ? " — Foto mantenimiento guardada" : ""}` +
-      `${tieneFotoNovedades ? " — Foto novedades guardada" : ""}`
+      registro.cliente + " — " + registro.tipo + " — " + fecha + " — " + estadoVisita +
+      (tieneFotoMantenimiento ? " — Foto mantenimiento guardada" : "") +
+      (tieneFotoNovedades ? " — Foto novedades guardada" : "");
 
     lista.appendChild(li);
   });
