@@ -189,6 +189,12 @@
       color: #b91c1c;
       font-weight: bold;
     }
+
+    #cliente {
+      min-height: 44px;
+      overflow-y: hidden;
+      resize: none;
+    }
   </style>
 </head>
 <body>
@@ -196,7 +202,7 @@
   <h1>Mantenimiento de Piscinas</h1>
 <form id="formulario">
   <label for="cliente">Cliente</label>
-  <textarea id="cliente" name="cliente" rows="3"
+  <textarea id="cliente" name="cliente" rows="1"
             autocomplete="off" required></textarea>
 
   <div class="cantidad-row campo-acceso-row">
@@ -359,6 +365,17 @@
   const estado = document.getElementById("estado");
   const lista = document.getElementById("lista");
   const camposCantidad = Array.from(document.querySelectorAll(".cantidad"));
+  const campoCliente = document.getElementById("cliente");
+
+  // Ajusta el campo al contenido: una línea para nombres cortos y
+  // las líneas adicionales que necesiten los nombres largos.
+  function ajustarAlturaCliente() {
+    campoCliente.style.height = "auto";
+    campoCliente.style.height = campoCliente.scrollHeight + "px";
+  }
+
+  campoCliente.addEventListener("input", ajustarAlturaCliente);
+  ajustarAlturaCliente();
 
   // Recibe los mismos parámetros entry.* que genera el enlace de WhatsApp.
   const parametrosVisita = new URLSearchParams(window.location.search);
@@ -391,6 +408,7 @@
     if (!enlaceVisitaValido) return;
 
     document.getElementById("cliente").value = visitaDesdeEnlace.cliente;
+    ajustarAlturaCliente();
     document.getElementById("operador").value = visitaDesdeEnlace.operador;
     document.getElementById("tipo").value = visitaDesdeEnlace.tipo;
 
@@ -423,6 +441,7 @@
     const tipo = document.getElementById("tipo");
 
     cliente.value = "";
+    ajustarAlturaCliente();
     cliente.defaultValue = "";
     cliente.readOnly = false;
     operador.value = "";
@@ -474,6 +493,7 @@
     if (!enlaceActualValido) return;
 
     document.getElementById("cliente").value = clienteActual;
+    ajustarAlturaCliente();
     document.getElementById("operador").value = operadorActual;
     document.getElementById("tipo").value = tipoActual;
 
