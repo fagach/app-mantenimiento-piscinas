@@ -1421,11 +1421,18 @@ function inicializarGoogleIdentity() {
   async function consultarVisitasCliente() {
     const boton = document.getElementById("btnConsultarVisitas");
     const contenedor = document.getElementById("resultadoConsultaVisitas");
+    if (!contenedor.hidden) {
+      contenedor.hidden = true;
+      boton.textContent = "Consultar últimas 5 visitas";
+      return;
+    }
+
     const cliente = campoCliente.value.trim();
     if (!cliente) {
       contenedor.replaceChildren();
       contenedor.hidden = false;
       contenedor.textContent = "Selecciona un cliente antes de consultar.";
+      boton.textContent = "Cerrar consulta";
       return;
     }
 
@@ -1476,7 +1483,9 @@ function inicializarGoogleIdentity() {
       contenedor.textContent = "No se pudo realizar la consulta: " + (error.message || String(error));
     } finally {
       boton.disabled = false;
-      boton.textContent = "Consultar últimas 5 visitas";
+      boton.textContent = contenedor.hidden
+        ? "Consultar últimas 5 visitas"
+        : "Cerrar consulta";
     }
   }
 
