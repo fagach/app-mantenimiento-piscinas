@@ -189,46 +189,6 @@
 <body>
 <main>
   <h1>Mantenimiento de Piscinas</h1>
-  <div id="accesoGoogle">
-  <p class="note"><strong>Acceso al sistema</strong></p>
-  <div class="resumen-estados">
-    <p id="estadoSesion" class="indicador indicador-sesion" role="status" aria-live="polite">
-      Verificando sesión de Google...
-    </p>
-    <p id="estadoInternet" class="indicador indicador-conexion" role="status" aria-live="polite">
-      Comprobando acceso a Internet...
-    </p>
-    <p id="estadoConexion" class="indicador indicador-conexion" role="status" aria-live="polite">
-      Comprobando comunicación con la aplicación...
-    </p>
-  </div>
-  <div id="botonGoogle"></div>
-  <p id="estadoUsuario" class="note" aria-live="polite">
-    Debes identificarte con tu cuenta de Google para sincronizar visitas.
-  </p>
-  <button type="button" class="secondary" id="btnCerrarSesion" hidden>
-    Cerrar sesión
-  </button>
-</div>
-
-  <div id="autorizacionFotos" hidden>
-  <p class="note"><strong>Administración</strong></p>
-  <p id="textoAccesoDrive" class="note" hidden>
-    Para autorizar o cambiar la carpeta de fotografías, confirma tu cuenta de Google:
-  </p>
-
-  <button
-    type="button"
-    class="secondary"
-    id="btnAutorizarCarpeta">
-    Autorizar carpeta de fotografías
-  </button>
-
-  <p id="estadoAutorizacionFotos" class="note" aria-live="polite"></p>
-</div>
-  
-
-  
 <form id="formulario">
   <label for="cliente">Cliente</label>
   <input id="cliente" name="cliente" type="text"
@@ -341,6 +301,45 @@
   <button type="button" class="secondary" id="exportar">
     Exportar registros de prueba (JSON)
   </button>
+
+  <div id="accesoGoogle">
+  <p class="note"><strong>Acceso al sistema</strong></p>
+  <div class="resumen-estados">
+    <p id="estadoSesion" class="indicador indicador-sesion" role="status" aria-live="polite">
+      Verificando sesión de Google...
+    </p>
+    <p id="estadoInternet" class="indicador indicador-conexion" role="status" aria-live="polite">
+      Comprobando acceso a Internet...
+    </p>
+    <p id="estadoConexion" class="indicador indicador-conexion" role="status" aria-live="polite">
+      Comprobando comunicación con la aplicación...
+    </p>
+  </div>
+  <div id="botonGoogle"></div>
+  <p id="estadoUsuario" class="note" aria-live="polite">
+    Debes identificarte con tu cuenta de Google para sincronizar visitas.
+  </p>
+  <button type="button" class="secondary" id="btnCerrarSesion" hidden>
+    Cerrar sesión
+  </button>
+</div>
+
+  <div id="autorizacionFotos" hidden>
+  <p class="note"><strong>Administración</strong></p>
+  <p id="textoAccesoDrive" class="note" hidden>
+    Para autorizar o cambiar la carpeta de fotografías, confirma tu cuenta de Google:
+  </p>
+
+  <button
+    type="button"
+    class="secondary"
+    id="btnAutorizarCarpeta">
+    Autorizar carpeta de fotografías
+  </button>
+
+  <p id="estadoAutorizacionFotos" class="note" aria-live="polite"></p>
+</div>
+
 </main>
 
 <script>
