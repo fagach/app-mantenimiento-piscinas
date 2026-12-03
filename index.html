@@ -1385,7 +1385,17 @@ function inicializarGoogleIdentity() {
         const fecha = document.createElement("p");
         const fechaObj = new Date(visita.fecha);
         fecha.textContent = "Fecha: " +
-          (Number.isNaN(fechaObj.getTime()) ? visita.fecha : fechaObj.toLocaleString("es-EC"));
+          (Number.isNaN(fechaObj.getTime())
+            ? visita.fecha
+            : [
+                fechaObj.getFullYear(),
+                String(fechaObj.getMonth() + 1).padStart(2, "0"),
+                String(fechaObj.getDate()).padStart(2, "0")
+              ].join("/") + " " + [
+                String(fechaObj.getHours()).padStart(2, "0"),
+                String(fechaObj.getMinutes()).padStart(2, "0"),
+                String(fechaObj.getSeconds()).padStart(2, "0")
+              ].join(":"));
         tarjeta.appendChild(fecha);
       }
       if (visita.actividades && visita.actividades.length) {
