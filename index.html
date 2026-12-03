@@ -1455,7 +1455,7 @@ function inicializarGoogleIdentity() {
             .sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime())
             .slice(0, 5)
             .map(prepararVisitaConsulta);
-          aviso = "No se pudo acceder al historial en la nube; se muestran los registros locales.";
+          aviso = "No se pudo acceder al historial en la nube; se muestran los registros locales. Detalle técnico: " + (errorNube?.message || String(errorNube));
         }
       } else {
         const registrosLocales = await obtenerTodas();
