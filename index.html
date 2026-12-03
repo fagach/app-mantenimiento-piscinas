@@ -198,6 +198,24 @@
       color: #ffffff;
       background-color: #0033cc;
     }
+    .resultado-consulta {
+      margin-top: 12px;
+      padding: 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      background: #f8fafc;
+    }
+    .consulta-visita {
+      padding: 10px 0;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .consulta-visita:last-child { border-bottom: 0; }
+    .consulta-visita h3 {
+      margin: 0 0 8px;
+      color: #075985;
+      font-size: 16px;
+    }
+    .consulta-visita p { margin: 5px 0; }
   </style>
 </head>
 <body>
@@ -207,6 +225,11 @@
   <label for="cliente">Cliente</label>
   <textarea id="cliente" name="cliente" rows="1"
             autocomplete="off" required></textarea>
+  <button type="button" class="secondary" id="btnConsultarVisitas">
+    Consultar últimas 5 visitas
+  </button>
+  <section id="resultadoConsultaVisitas" class="resultado-consulta" hidden
+           aria-live="polite"></section>
 
   <div class="cantidad-row campo-acceso-row">
     <label for="operador">Operador</label>
@@ -1286,6 +1309,169 @@ function inicializarGoogleIdentity() {
       solicitud.onerror = () => reject(solicitud.error);
     });
   }
+
+  function normalizarNombreCliente(valor) {
+    return String(valor || "")
+      .trim()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLocaleLowerCase("es");
+  }
+
+  const actividadesConsulta = [
+    ["aspirada", "Aspirada"],
+    ["cepillada", "Cepillada"],
+    ["limpiezaBordes", "Limpieza de bordes"],
+    ["limpiezaFiltro", "Limpieza de filtro"],
+    ["limpiezaCuba", "Limpieza de cuba"],
+    ["limpiezaImpulsor", "Limpieza de impulsor"],
+    ["bombaMantenimiento", "Bajada de nivel"]
+  ];
+
+  const productosConsulta = [
+    ["cloro", "Cloro"],
+    ["pastilla", "Pastillas"],
+    ["floculante", "Floculante"],
+    ["sal", "Sal"]
+  ];
+
+  function prepararVisitaConsulta(registro) {
+    const actividades = actividadesConsulta
+      .filter(([campo]) => Boolean(String(registro[campo] || "").trim()))
+      .map(([, nombre]) => nombre);
+    const productos = productosConsulta
+      .filter(([campo]) => String(registro[campo] ?? "").trim() !== "")
+      .map(([campo, nombre]) => ({ nombre, cantidad: String(registro[campo]).trim() }));
+    return {
+      fecha: registro.fecha || "",
+      actividades,
+      productos,
+      observaciones: String(registro.novedades ?? registro.observaciones ?? "").trim()
+    };
+  }
+
+  function mostrarResultadoConsulta(visitas, origen, mensajeExtra) {
+    const contenedor = document.getElementById("resultadoConsultaVisitas");
+    contenedor.replaceChildren();
+    contenedor.hidden = false;
+
+    const encabezado = document.createElement("p");
+    encabezado.className = "note";
+    encabezado.textContent = visitas.length + " visita(s) encontrada(s) · " + origen;
+    contenedor.appendChild(encabezado);
+
+    if (mensajeExtra) {
+      const aviso = document.createElement("p");
+      aviso.className = "note";
+      aviso.textContent = mensajeExtra;
+      contenedor.appendChild(aviso);
+    }
+
+    if (!visitas.length) {
+      const vacio = document.createElement("p");
+      vacio.textContent = "No hay visitas guardadas para este cliente.";
+      contenedor.appendChild(vacio);
+      return;
+    }
+
+    visitas.forEach((visita, indice) => {
+      const tarjeta = document.createElement("article");
+      tarjeta.className = "consulta-visita";
+      const titulo = document.createElement("h3");
+      titulo.textContent = "Visita " + (indice + 1);
+      tarjeta.appendChild(titulo);
+
+      if (visita.fecha) {
+        const fecha = document.createElement("p");
+        const fechaObj = new Date(visita.fecha);
+        fecha.textContent = "Fecha: " +
+          (Number.isNaN(fechaObj.getTime()) ? visita.fecha : fechaObj.toLocaleString("es-EC"));
+        tarjeta.appendChild(fecha);
+      }
+      if (visita.actividades && visita.actividades.length) {
+        const actividades = document.createElement("p");
+        actividades.textContent = "Actividades realizadas: " + visita.actividades.join(", ");
+        tarjeta.appendChild(actividades);
+      }
+      if (visita.productos && visita.productos.length) {
+        const productos = document.createElement("p");
+        productos.textContent = "Productos utilizados: " +
+          visita.productos.map(p => p.nombre + ": " + p.cantidad).join(" · ");
+        tarjeta.appendChild(productos);
+      }
+      if (visita.observaciones) {
+        const observaciones = document.createElement("p");
+        observaciones.textContent = "Observaciones: " + visita.observaciones;
+        tarjeta.appendChild(observaciones);
+      }
+      contenedor.appendChild(tarjeta);
+    });
+  }
+
+  async function consultarVisitasCliente() {
+    const boton = document.getElementById("btnConsultarVisitas");
+    const contenedor = document.getElementById("resultadoConsultaVisitas");
+    const cliente = campoCliente.value.trim();
+    if (!cliente) {
+      contenedor.replaceChildren();
+      contenedor.hidden = false;
+      contenedor.textContent = "Selecciona un cliente antes de consultar.";
+      return;
+    }
+
+    boton.disabled = true;
+    boton.textContent = "Consultando...";
+    try {
+      let visitas = [];
+      let origen = "Este dispositivo";
+      let aviso = "";
+
+      if (navigator.onLine && sessionTokenPWA) {
+        try {
+          const respuesta = await solicitarServidor({
+            accion: "consultarUltimasVisitas",
+            cliente: cliente,
+            sessionToken: sessionTokenPWA
+          });
+          if (!respuesta || !respuesta.ok || !Array.isArray(respuesta.visitas)) {
+            throw new Error(respuesta?.error || "Respuesta de consulta no válida.");
+          }
+          visitas = respuesta.visitas;
+          origen = "Nube";
+        } catch (errorNube) {
+          const registrosLocales = await obtenerTodas();
+          visitas = registrosLocales
+            .filter(r => normalizarNombreCliente(r.cliente) === normalizarNombreCliente(cliente))
+            .sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime())
+            .slice(0, 5)
+            .map(prepararVisitaConsulta);
+          aviso = "No se pudo acceder al historial en la nube; se muestran los registros locales.";
+        }
+      } else {
+        const registrosLocales = await obtenerTodas();
+        visitas = registrosLocales
+          .filter(r => normalizarNombreCliente(r.cliente) === normalizarNombreCliente(cliente))
+          .sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime())
+          .slice(0, 5)
+          .map(prepararVisitaConsulta);
+        aviso = sessionTokenPWA
+          ? "Sin conexión a Internet. Se muestran las visitas guardadas en este dispositivo."
+          : "No hay una sesión activa para consultar la nube. Se muestran las visitas locales.";
+      }
+
+      mostrarResultadoConsulta(visitas.slice(0, 5), origen, aviso);
+    } catch (error) {
+      contenedor.replaceChildren();
+      contenedor.hidden = false;
+      contenedor.textContent = "No se pudo realizar la consulta: " + (error.message || String(error));
+    } finally {
+      boton.disabled = false;
+      boton.textContent = "Consultar últimas 5 visitas";
+    }
+  }
+
+  document.getElementById("btnConsultarVisitas")
+    .addEventListener("click", consultarVisitasCliente);
 
   function guardarEnDB(registro) {
     return new Promise((resolve, reject) => {
