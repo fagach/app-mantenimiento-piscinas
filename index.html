@@ -184,6 +184,11 @@
       padding-left: 20px;
       overflow-wrap: anywhere;
     }
+
+    #lista .estado-pendiente {
+      color: #b91c1c;
+      font-weight: bold;
+    }
   </style>
 </head>
 <body>
@@ -1592,10 +1597,21 @@ async function mostrarRegistros() {
 
     const estadoVisita = registro.estado || "Estado no disponible";
 
-    li.textContent =
-      registro.cliente + " — " + registro.tipo + " — " + fecha + " — " + estadoVisita +
+    li.appendChild(document.createTextNode(
+      registro.cliente + " — " + registro.tipo + " — " + fecha + " — "
+    ));
+
+    const etiquetaEstado = document.createElement("span");
+    etiquetaEstado.textContent = estadoVisita;
+    if (estadoVisita === "Pendiente de sincronización") {
+      etiquetaEstado.className = "estado-pendiente";
+    }
+    li.appendChild(etiquetaEstado);
+
+    li.appendChild(document.createTextNode(
       (tieneFotoMantenimiento ? " — Foto mantenimiento guardada" : "") +
-      (tieneFotoNovedades ? " — Foto novedades guardada" : "");
+      (tieneFotoNovedades ? " — Foto novedades guardada" : "")
+    ));
 
     lista.appendChild(li);
   });
