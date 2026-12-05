@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" role="img" aria-labelledby="title desc">
+<title id="title">aqua.builders — tailor-made pools</title>
+<desc id="desc">Logotipo circular de aqua.builders, con aqua en blanco sobre fondo turquesa y builders en gris oscuro.</desc>
+<circle cx="250" cy="250" r="239" fill="#fff" stroke="#d7d7d7" stroke-width="9"/>
+<g fill="none" stroke="#777" stroke-width="2.4" opacity=".85">
+<path d="M115 151H383 M121 143V215 M127 143V215"/>
+<path d="M386 300V359 M393 300V359 M266 359H402"/>
+<path d="M125 393H372 M145 384V402"/>
+<path d="M265 392c0 30 23 49 48 49s48-19 48-49"/>
+</g>
+<rect x="128" y="157" width="245" height="73" fill="#20a9b8"/>
+<text x="250" y="216" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-size="67" font-weight="300" text-anchor="middle" letter-spacing="-3">aqua</text>
+<text x="112" y="302" fill="#444" font-family="Arial,Helvetica,sans-serif" font-size="62" font-weight="300" letter-spacing="-3">.builders</text>
+<text x="250" y="389" fill="#555" font-family="Arial,Helvetica,sans-serif" font-size="18" text-anchor="middle" letter-spacing="-.7">tailor-made pools</text>
+</svg>
