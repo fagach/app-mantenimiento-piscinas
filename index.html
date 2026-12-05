@@ -167,6 +167,31 @@
       color: #92400e;
     }
 
+    #avisoSesionCaducada {
+      margin: 5px 0 10px;
+      color: #b91c1c;
+      font-size: 12px;
+      line-height: 1.3;
+      font-weight: 700;
+      text-align: center;
+      animation: parpadeo-aviso-sesion 1.2s ease-in-out infinite;
+    }
+
+    #avisoSesionCaducada[hidden] {
+      display: none;
+    }
+
+    @keyframes parpadeo-aviso-sesion {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #avisoSesionCaducada {
+        animation: none;
+      }
+    }
+
     .indicador-conexion {
       background: #e0f2fe;
       color: #075985;
@@ -221,6 +246,9 @@
 <body>
 <main>
   <h1>Mantenimiento de Piscinas</h1>
+  <p id="avisoSesionCaducada" role="alert" aria-live="assertive" hidden>
+    INICIE SESIÓN PARA SINCRONIZAR
+  </p>
 <form id="formulario">
   <label for="cliente">Cliente</label>
   <textarea id="cliente" name="cliente" rows="1"
@@ -706,6 +734,11 @@ function actualizarEstadoSesion(mensaje) {
   estadoSesion.textContent = mensaje;
 }
 
+function actualizarAvisoInicioSesion() {
+  const aviso = document.getElementById("avisoSesionCaducada");
+  aviso.hidden = !navigator.onLine || !conexionDisponible || Boolean(sessionTokenPWA);
+}
+
 // Informa sobre visitas pendientes sin bloquear nunca el registro local.
 async function actualizarAvisoPendientes() {
   if (!db) return 0;
@@ -714,6 +747,8 @@ async function actualizarAvisoPendientes() {
   const cantidad = registros.filter(
     registro => registro.estado === "Pendiente de sincronización"
   ).length;
+
+  actualizarAvisoInicioSesion();
 
   if (!conexionDisponible) {
     actualizarEstadoSesion(
@@ -785,6 +820,7 @@ async function restaurarSesionGuardada() {
       throw new Error(resultado?.error || "La sesión ya no es válida.");
     }
     perfilSesion = resultado;
+    actualizarAvisoInicioSesion();
     document.getElementById("btnCerrarSesion").hidden = false;
     document.getElementById("autorizacionFotos").hidden =
       resultado.perfil !== "Administrador";
@@ -823,6 +859,7 @@ async function restaurarSesionGuardada() {
       sessionTokenPWA = "";
       localStorage.removeItem(CLAVE_SESION_PWA);
       perfilSesion = null;
+      actualizarAvisoInicioSesion();
       document.getElementById("btnCerrarSesion").hidden = true;
       document.getElementById("autorizacionFotos").hidden = true;
       actualizarUbicacionBotonGoogle();
@@ -854,6 +891,7 @@ async function cerrarSesionVoluntaria() {
   localStorage.removeItem(CLAVE_SESION_PWA);
   idTokenGoogle = null;
   perfilSesion = null;
+  actualizarAvisoInicioSesion();
   document.getElementById("btnCerrarSesion").hidden = true;
   document.getElementById("autorizacionFotos").hidden = true;
   actualizarUbicacionBotonGoogle();
@@ -1039,6 +1077,7 @@ async function recibirCredencialGoogle(respuesta) {
     sessionTokenPWA = sesion.sessionToken;
     localStorage.setItem(CLAVE_SESION_PWA, sessionTokenPWA);
     perfilSesion = sesion;
+    actualizarAvisoInicioSesion();
     idTokenGoogle = credencialGoogle;
     document.getElementById("btnCerrarSesion").hidden = false;
     actualizarEstadoSesion("Sesión activa durante un máximo de 12 horas.");
@@ -1714,6 +1753,7 @@ async function sincronizarPendientes() {
           sessionTokenPWA = "";
           localStorage.removeItem(CLAVE_SESION_PWA);
           perfilSesion = null;
+          actualizarAvisoInicioSesion();
           document.getElementById("btnCerrarSesion").hidden = true;
           document.getElementById("autorizacionFotos").hidden = true;
           document.getElementById("botonGoogle").hidden = false;
@@ -2310,6 +2350,7 @@ window.addEventListener("online", () => {
 });
 
 window.addEventListener("offline", () => {
+  actualizarAvisoInicioSesion();
   comprobarInternet();
 });
 
