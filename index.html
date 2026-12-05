@@ -270,6 +270,90 @@
       font-size: 16px;
     }
     .consulta-visita p { margin: 5px 0; }
+
+    .collage-panel {
+      margin: 14px 0 18px;
+      padding: 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      background: #f8fafc;
+    }
+    .collage-panel h2 {
+      margin: 0 0 8px;
+      color: #075985;
+      font-size: 20px;
+    }
+    .collage-filtros {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .collage-filtros label {
+      margin-top: 10px;
+      font-size: 14px;
+    }
+    .collage-filtros .filtro-operador {
+      grid-column: 1 / -1;
+    }
+    .collage-estado {
+      margin: 12px 0;
+      padding: 10px;
+      border-radius: 8px;
+      background: #e0f2fe;
+      color: #075985;
+      font-size: 14px;
+      overflow-wrap: anywhere;
+    }
+    .collage-galeria {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+      margin-top: 12px;
+    }
+    .collage-foto {
+      min-width: 0;
+      padding: 7px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+    }
+    .collage-foto img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: contain;
+      background: #f1f5f9;
+    }
+    .collage-foto p {
+      margin: 5px 0 0;
+      font-size: 11px;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+    .collage-descargas a {
+      display: block;
+      margin: 9px 0;
+      padding: 10px;
+      border-radius: 8px;
+      background: #e0f2fe;
+      color: #075985;
+      font-weight: bold;
+      overflow-wrap: anywhere;
+    }
+    .modo-collage #formulario,
+    .modo-collage #estado,
+    .modo-collage .titulo-visitas,
+    .modo-collage .nota-registros,
+    .modo-collage #lista,
+    .modo-collage #exportar,
+    .modo-collage #accesoGoogle,
+    .modo-collage #autorizacionFotos {
+      display: none !important;
+    }
+    @media (max-width: 380px) {
+      .collage-filtros { grid-template-columns: 1fr; }
+      .collage-filtros .filtro-operador { grid-column: auto; }
+    }
   </style>
 </head>
 <body>
@@ -282,6 +366,38 @@
   <p id="avisoSesionCaducada" role="alert" aria-live="assertive" hidden>
     INICIE SESIÓN PARA SINCRONIZAR
   </p>
+  <button type="button" class="secondary" id="btnAbrirCollage">
+    Fotografías y collage
+  </button>
+  <section id="seccionCollage" class="collage-panel" hidden>
+    <h2>Fotografías y collage</h2>
+    <p class="note">Busca las fotografías por fecha de visita y operador. Se incluirán las fotos de mantenimiento y novedades.</p>
+    <div class="collage-filtros">
+      <div>
+        <label for="collageFechaDesde">Fecha desde</label>
+        <input type="date" id="collageFechaDesde">
+      </div>
+      <div>
+        <label for="collageFechaHasta">Fecha hasta</label>
+        <input type="date" id="collageFechaHasta">
+      </div>
+      <div class="filtro-operador">
+        <label for="collageOperador">Operador</label>
+        <select id="collageOperador">
+          <option value="Todos">Todos</option>
+          <option value="Operador 1">Operador 1</option>
+          <option value="Operador 2">Operador 2</option>
+          <option value="Operador 3">Operador 3</option>
+        </select>
+      </div>
+    </div>
+    <button type="button" id="btnBuscarFotos">Buscar fotografías</button>
+    <p id="estadoCollage" class="collage-estado" role="status" aria-live="polite">Selecciona el periodo y el operador.</p>
+    <div id="galeriaCollage" class="collage-galeria"></div>
+    <button type="button" id="btnGenerarCollage" hidden>Generar collage</button>
+    <div id="descargasCollage" class="collage-descargas"></div>
+    <button type="button" class="secondary" id="btnVolverMantenimiento">Volver al mantenimiento</button>
+  </section>
 <form id="formulario">
   <label for="cliente">Cliente</label>
   <textarea id="cliente" name="cliente" rows="1"
@@ -390,7 +506,7 @@
     Todavía no hay visitas guardadas en esta sesión.
   </div>
 
-  <h2>Visitas guardadas</h2>
+  <h2 class="titulo-visitas">Visitas guardadas</h2>
   <p class="note">
     Registros almacenados localmente en este navegador.
   </p>
@@ -1852,6 +1968,249 @@ function iniciarReintentosSincronizacion() {
     }
     return migrados;
   }
+
+  // Pantalla independiente de Fotografías y collage.
+  const mainApp = document.querySelector("main");
+  const seccionCollage = document.getElementById("seccionCollage");
+  const campoFechaDesdeCollage = document.getElementById("collageFechaDesde");
+  const campoFechaHastaCollage = document.getElementById("collageFechaHasta");
+  const campoOperadorCollage = document.getElementById("collageOperador");
+  const estadoCollage = document.getElementById("estadoCollage");
+  const galeriaCollage = document.getElementById("galeriaCollage");
+  const btnBuscarFotos = document.getElementById("btnBuscarFotos");
+  const btnGenerarCollage = document.getElementById("btnGenerarCollage");
+  const descargasCollage = document.getElementById("descargasCollage");
+  let fotosParaCollage = [];
+  let busquedaCollageEnCurso = false;
+
+  function fechaLocalInputCollage() {
+    const hoy = new Date();
+    return hoy.getFullYear() + "-" +
+      String(hoy.getMonth() + 1).padStart(2, "0") + "-" +
+      String(hoy.getDate()).padStart(2, "0");
+  }
+
+  const hoyCollage = fechaLocalInputCollage();
+  campoFechaDesdeCollage.value = hoyCollage;
+  campoFechaHastaCollage.value = hoyCollage;
+
+  document.getElementById("btnAbrirCollage").addEventListener("click", () => {
+    mainApp.classList.add("modo-collage");
+    seccionCollage.hidden = false;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  document.getElementById("btnVolverMantenimiento").addEventListener("click", () => {
+    mainApp.classList.remove("modo-collage");
+    seccionCollage.hidden = true;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  function crearTarjetaFotoCollage(foto) {
+    const tarjeta = document.createElement("article");
+    tarjeta.className = "collage-foto";
+    const imagen = document.createElement("img");
+    imagen.src = foto.dataUrl;
+    imagen.alt = foto.cliente + " — " + foto.tipo;
+    const detalle = document.createElement("p");
+    detalle.textContent = foto.fecha + " · " + foto.cliente + " · " + foto.tipo;
+    tarjeta.append(imagen, detalle);
+    galeriaCollage.appendChild(tarjeta);
+  }
+
+  btnBuscarFotos.addEventListener("click", async () => {
+    if (busquedaCollageEnCurso) return;
+    if (!sessionTokenPWA) {
+      estadoCollage.textContent = "Inicia sesión con Google desde la pantalla de mantenimiento antes de buscar fotografías.";
+      return;
+    }
+
+    const fechaDesde = campoFechaDesdeCollage.value;
+    const fechaHasta = campoFechaHastaCollage.value;
+    if (!fechaDesde || !fechaHasta || fechaHasta < fechaDesde) {
+      estadoCollage.textContent = "Revisa las fechas. La fecha final no puede ser anterior a la inicial.";
+      return;
+    }
+
+    busquedaCollageEnCurso = true;
+    btnBuscarFotos.disabled = true;
+    btnGenerarCollage.hidden = true;
+    galeriaCollage.replaceChildren();
+    descargasCollage.replaceChildren();
+    fotosParaCollage = [];
+
+    try {
+      estadoCollage.textContent = "Buscando visitas y fotografías...";
+      const resultado = await solicitarServidor({
+        accion: "buscarFotosCollage",
+        sessionToken: sessionTokenPWA,
+        fechaDesde: fechaDesde,
+        fechaHasta: fechaHasta,
+        operador: campoOperadorCollage.value
+      });
+
+      if (!resultado || !resultado.ok) {
+        throw new Error(resultado?.error || "No se pudo consultar el historial de fotografías.");
+      }
+
+      const fotos = resultado.fotos || [];
+      if (!fotos.length) {
+        estadoCollage.textContent = "Se encontraron 0 fotografías para los filtros seleccionados.";
+        return;
+      }
+
+      estadoCollage.textContent = "Se encontraron " + fotos.length +
+        " fotografías. Cargando miniaturas...";
+      let erroresMiniatura = 0;
+
+      // Se descargan grupos pequeños para evitar respuestas demasiado grandes.
+      for (let inicio = 0; inicio < fotos.length; inicio += 6) {
+        const grupo = fotos.slice(inicio, inicio + 6);
+        const respuestaGrupo = await solicitarServidor({
+          accion: "obtenerMiniaturasCollage",
+          sessionToken: sessionTokenPWA,
+          ids: grupo.map(foto => foto.id)
+        });
+
+        if (!respuestaGrupo || !respuestaGrupo.ok) {
+          throw new Error(respuestaGrupo?.error || "No se pudieron recuperar las miniaturas.");
+        }
+
+        const porId = new Map((respuestaGrupo.miniaturas || []).map(item => [item.id, item]));
+        grupo.forEach(foto => {
+          const miniatura = porId.get(foto.id);
+          if (!miniatura || !miniatura.ok || !miniatura.base64) {
+            erroresMiniatura++;
+            return;
+          }
+          const lista = fotos.filter(item => item.id === foto.id);
+          // Un archivo puede aparecer en más de una fila; conservar cada registro.
+          const fotoLista = lista.find(item =>
+            item.fecha === foto.fecha && item.cliente === foto.cliente &&
+            item.tipo === foto.tipo && item.operador === foto.operador
+          ) || foto;
+          const fotoListaConImagen = {
+            ...fotoLista,
+            dataUrl: "data:" + (miniatura.mime || "image/jpeg") +
+              ";base64," + miniatura.base64
+          };
+          fotosParaCollage.push(fotoListaConImagen);
+          crearTarjetaFotoCollage(fotoListaConImagen);
+        });
+
+        estadoCollage.textContent = "Miniaturas cargadas: " +
+          Math.min(inicio + grupo.length, fotos.length) + " de " + fotos.length +
+          (erroresMiniatura ? " · No disponibles: " + erroresMiniatura : "");
+      }
+
+      if (fotosParaCollage.length) {
+        btnGenerarCollage.hidden = false;
+        estadoCollage.textContent = "Fotografías encontradas: " + fotos.length +
+          " · Miniaturas disponibles: " + fotosParaCollage.length +
+          (erroresMiniatura ? " · No disponibles: " + erroresMiniatura : "") +
+          ". Puedes generar el collage.";
+      } else {
+        estadoCollage.textContent = "Se encontraron " + fotos.length +
+          " fotografías, pero Drive no proporcionó miniaturas utilizables.";
+      }
+    } catch (error) {
+      estadoCollage.textContent = "Error: " + (error.message || String(error));
+    } finally {
+      busquedaCollageEnCurso = false;
+      btnBuscarFotos.disabled = false;
+    }
+  });
+
+  btnGenerarCollage.addEventListener("click", async () => {
+    if (!fotosParaCollage.length) return;
+    btnGenerarCollage.disabled = true;
+    descargasCollage.replaceChildren();
+    estadoCollage.textContent = "Preparando el collage en este dispositivo...";
+
+    try {
+      const porPagina = 60;
+      const totalPaginas = Math.ceil(fotosParaCollage.length / porPagina);
+
+      for (let pagina = 0; pagina < totalPaginas; pagina++) {
+        const grupo = fotosParaCollage.slice(
+          pagina * porPagina,
+          (pagina + 1) * porPagina
+        );
+        const columnas = 3;
+        const anchoCelda = 400;
+        const altoCelda = 320;
+        const filas = Math.ceil(grupo.length / columnas);
+        const canvas = document.createElement("canvas");
+        canvas.width = columnas * anchoCelda;
+        canvas.height = filas * altoCelda;
+        const contexto = canvas.getContext("2d");
+        contexto.fillStyle = "#ffffff";
+        contexto.fillRect(0, 0, canvas.width, canvas.height);
+        contexto.textAlign = "left";
+        contexto.fillStyle = "#172033";
+
+        for (let i = 0; i < grupo.length; i++) {
+          const foto = grupo[i];
+          const imagen = new Image();
+          imagen.src = foto.dataUrl;
+          await imagen.decode();
+
+          const x = (i % columnas) * anchoCelda;
+          const y = Math.floor(i / columnas) * altoCelda;
+          const maxAncho = 372;
+          const maxAlto = 250;
+          const escala = Math.min(maxAncho / imagen.width, maxAlto / imagen.height);
+          const ancho = imagen.width * escala;
+          const alto = imagen.height * escala;
+          contexto.fillStyle = "#f1f5f9";
+          contexto.fillRect(x + 14, y + 12, 372, 252);
+          contexto.drawImage(
+            imagen,
+            x + (anchoCelda - ancho) / 2,
+            y + 12 + (maxAlto - alto) / 2,
+            ancho,
+            alto
+          );
+          contexto.fillStyle = "#172033";
+          contexto.font = "bold 18px Arial";
+          contexto.fillText(
+            (foto.cliente || "Sin cliente").slice(0, 34),
+            x + 14,
+            y + 286
+          );
+          contexto.font = "15px Arial";
+          contexto.fillText(
+            foto.fecha + " · " + foto.tipo,
+            x + 14,
+            y + 309
+          );
+        }
+
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.9));
+        if (!blob) throw new Error("El dispositivo no pudo crear la imagen del collage.");
+        const url = URL.createObjectURL(blob);
+        const enlace = document.createElement("a");
+        enlace.href = url;
+        enlace.download = totalPaginas === 1
+          ? "collage-fotografias.jpg"
+          : "collage-fotografias-" + (pagina + 1) + "-de-" + totalPaginas + ".jpg";
+        enlace.textContent = "Guardar collage " + (pagina + 1) +
+          " de " + totalPaginas + " (" + grupo.length + " fotografías)";
+        descargasCollage.appendChild(enlace);
+      }
+
+      estadoCollage.textContent = totalPaginas === 1
+        ? "Collage generado. Pulsa el enlace para guardarlo en tu dispositivo."
+        : "Se generaron " + totalPaginas +
+          " partes para incluir todas las fotografías. Guarda cada una con sus enlaces.";
+    } catch (error) {
+      estadoCollage.textContent = "No se pudo generar el collage: " +
+        (error.message || String(error));
+    } finally {
+      btnGenerarCollage.disabled = false;
+    }
+  });
+
   window.addEventListener("load", () => {
     if (db && !sessionTokenPWA) inicializarGoogleIdentity();
   });
