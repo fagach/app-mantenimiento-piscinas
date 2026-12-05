@@ -385,9 +385,6 @@
         <label for="collageOperador">Operador</label>
         <select id="collageOperador">
           <option value="Todos">Todos</option>
-          <option value="Operador 1">Operador 1</option>
-          <option value="Operador 2">Operador 2</option>
-          <option value="Operador 3">Operador 3</option>
         </select>
       </div>
     </div>
@@ -1990,6 +1987,48 @@ function iniciarReintentosSincronizacion() {
       String(hoy.getDate()).padStart(2, "0");
   }
 
+  let operadoresCollageCargados = false;
+  let cargaOperadoresCollageEnCurso = false;
+
+  async function cargarOperadoresCollage() {
+    if (operadoresCollageCargados || cargaOperadoresCollageEnCurso) return;
+    if (!sessionTokenPWA) {
+      estadoCollage.textContent = "Inicia sesión con Google para cargar los operadores.";
+      return;
+    }
+    cargaOperadoresCollageEnCurso = true;
+    try {
+      const resultado = await solicitarServidor({
+        accion: "listarOperadoresCollage",
+        sessionToken: sessionTokenPWA
+      });
+      if (!resultado || !resultado.ok) {
+        throw new Error(resultado?.error || "No se pudo cargar la lista de operadores.");
+      }
+      const seleccionActual = campoOperadorCollage.value || "Todos";
+      campoOperadorCollage.replaceChildren();
+      const opcionTodos = document.createElement("option");
+      opcionTodos.value = "Todos";
+      opcionTodos.textContent = "Todos";
+      campoOperadorCollage.appendChild(opcionTodos);
+      (resultado.operadores || []).forEach(nombre => {
+        const opcion = document.createElement("option");
+        opcion.value = nombre;
+        opcion.textContent = nombre;
+        campoOperadorCollage.appendChild(opcion);
+      });
+      campoOperadorCollage.value =
+        Array.from(campoOperadorCollage.options).some(opcion => opcion.value === seleccionActual)
+          ? seleccionActual
+          : "Todos";
+      operadoresCollageCargados = true;
+    } catch (error) {
+      estadoCollage.textContent = error.message || "No se pudo cargar la lista de operadores.";
+    } finally {
+      cargaOperadoresCollageEnCurso = false;
+    }
+  }
+
   const hoyCollage = fechaLocalInputCollage();
   campoFechaDesdeCollage.value = hoyCollage;
   campoFechaHastaCollage.value = hoyCollage;
@@ -1998,6 +2037,7 @@ function iniciarReintentosSincronizacion() {
     mainApp.classList.add("modo-collage");
     seccionCollage.hidden = false;
     window.scrollTo({ top: 0, behavior: "smooth" });
+    cargarOperadoresCollage();
   });
 
   document.getElementById("btnVolverMantenimiento").addEventListener("click", () => {
