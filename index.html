@@ -2221,7 +2221,7 @@ function iniciarReintentosSincronizacion() {
           );
           contexto.font = "15px Arial";
           contexto.fillText(
-            foto.fecha + " · " + foto.tipo,
+            foto.fecha + (foto.tipo && foto.tipo !== "Mantenimiento" ? " · " + foto.tipo : ""),
             x + 14,
             y + 309,
             372
