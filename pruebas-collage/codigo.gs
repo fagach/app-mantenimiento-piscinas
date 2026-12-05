@@ -327,6 +327,9 @@ function doPost(e) {
     if (datos.accion === 'consultarUltimasVisitas') {
       return respuestaJSON_(consultarUltimasVisitas_(datos.cliente));
     }
+    if (datos.accion === 'listarOperadoresCollage') {
+      return respuestaJSON_(listarOperadoresCollage_());
+    }
     if (datos.accion === 'buscarFotosCollage') {
       return respuestaJSON_(buscarFotosCollage_(
         datos.fechaDesde, datos.fechaHasta, datos.operador
@@ -897,6 +900,30 @@ function validarFechaCollage_(valor, etiqueta) {
   return fechaUTC / 86400000 + 25569;
 }
 
+function listarOperadoresCollage_() {
+  const respuesta = Sheets.Spreadsheets.Values.get(
+    ID_ARCHIVO_USUARIOS,
+    PESTANA_USUARIOS + '!A2:D'
+  );
+  const filas = respuesta.values || [];
+  const nombres = new Map();
+
+  filas.forEach(fila => {
+    const nombre = String(fila[1] || '').trim();
+    const estado = String(fila[2] || '').trim().toLowerCase();
+    const perfil = String(fila[3] || '').trim().toLowerCase();
+
+    if (!nombre || estado !== 'activo' || perfil !== 'operador') return;
+    const clave = normalizarNombreConsultaCollage_(nombre);
+    if (clave && !nombres.has(clave)) nombres.set(clave, nombre);
+  });
+
+  return {
+    ok: true,
+    operadores: Array.from(nombres.values()).sort((a, b) => a.localeCompare(b, 'es'))
+  };
+}
+
 function buscarFotosCollage_(fechaDesde, fechaHasta, operador) {
   const inicio = validarFechaCollage_(fechaDesde, 'inicial');
   const fin = validarFechaCollage_(fechaHasta, 'final');
@@ -1074,6 +1101,9 @@ function procesarSolicitudDesdePuente(solicitud) {
     }
     if (solicitud.accion === 'consultarUltimasVisitas') {
       return consultarUltimasVisitas_(solicitud.cliente);
+    }
+    if (solicitud.accion === 'listarOperadoresCollage') {
+      return listarOperadoresCollage_();
     }
     if (solicitud.accion === 'buscarFotosCollage') {
       return buscarFotosCollage_(
