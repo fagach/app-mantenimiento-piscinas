@@ -384,7 +384,7 @@
       <div class="filtro-operador">
         <label for="collageOperador">Operador</label>
         <select id="collageOperador">
-          <option value="Todos">Todos</option>
+          <option value="">Todos</option>
         </select>
       </div>
     </div>
@@ -2005,10 +2005,10 @@ function iniciarReintentosSincronizacion() {
       if (!resultado || !resultado.ok) {
         throw new Error(resultado?.error || "No se pudo cargar la lista de operadores.");
       }
-      const seleccionActual = campoOperadorCollage.value || "Todos";
+      const seleccionActual = campoOperadorCollage.value;
       campoOperadorCollage.replaceChildren();
       const opcionTodos = document.createElement("option");
-      opcionTodos.value = "Todos";
+      opcionTodos.value = "";
       opcionTodos.textContent = "Todos";
       campoOperadorCollage.appendChild(opcionTodos);
       (resultado.operadores || []).forEach(nombre => {
@@ -2020,7 +2020,7 @@ function iniciarReintentosSincronizacion() {
       campoOperadorCollage.value =
         Array.from(campoOperadorCollage.options).some(opcion => opcion.value === seleccionActual)
           ? seleccionActual
-          : "Todos";
+          : "";
       operadoresCollageCargados = true;
     } catch (error) {
       estadoCollage.textContent = error.message || "No se pudo cargar la lista de operadores.";
