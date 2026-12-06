@@ -2421,10 +2421,17 @@ function iniciarReintentosSincronizacion() {
     const marca = obtenerMarcaTipoFotoCollage(foto);
     const cliente = String(foto?.cliente || "").trim();
     const operador = String(foto?.operador || "").trim();
+    const perfilActual = String(perfilSesion?.perfil || "").trim().toLowerCase();
+    const puedeVerificarFecha =
+      perfilActual === "supervisor" || perfilActual === "administrador";
+    const estadoVerificacion = String(foto?.verificacionFechaFoto || "").trim();
+    const operadorConVerificacion = puedeVerificarFecha
+      ? operador + (estadoVerificacion === "COINCIDE" ? " ✅" : " ❌")
+      : operador;
     return [
       [fecha, marca ? "(" + marca + ")" : ""].filter(Boolean).join(" "),
       cliente,
-      operador
+      operadorConVerificacion
     ].filter(Boolean).join("\n");
   }
 
