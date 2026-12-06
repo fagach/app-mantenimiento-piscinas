@@ -2976,8 +2976,14 @@ async function mostrarRegistros() {
           files: [archivoCompartir],
           title: "Foto de " + tipo
         });
+        const botonGuardar = document.getElementById(
+          tipo === "mantenimiento"
+            ? "guardarFotoMantenimiento"
+            : "guardarFotoNovedades"
+        );
+        if (botonGuardar) botonGuardar.hidden = true;
         estado.textContent =
-          "Se completó la acción de compartir. Si elegiste «Guardar imagen» o «Guardar en Fotos», la copia quedó en el carrete.";
+          "Se completó la acción de compartir la fotografía."; 
         return;
       }
 
@@ -2990,8 +2996,14 @@ async function mostrarRegistros() {
       enlace.click();
       enlace.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
+      const botonGuardar = document.getElementById(
+        tipo === "mantenimiento"
+          ? "guardarFotoMantenimiento"
+          : "guardarFotoNovedades"
+      );
+      if (botonGuardar) botonGuardar.hidden = true;
       estado.textContent =
-        "El navegador descargó la fotografía. Si no aparece en el carrete, búscala en Descargas y guárdala desde allí.";
+        "Se inició la descarga de la fotografía. Si no aparece en el carrete, búscala en Descargas y guárdala desde allí.";
     } catch (error) {
       if (error && error.name === "AbortError") return;
       console.warn("No se pudo compartir la fotografía:", error);
