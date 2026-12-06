@@ -424,6 +424,15 @@
     .visor-collage-pie p {
       max-width: 850px;
     }
+    .visor-collage-estado-original {
+      margin: 0;
+      min-height: 1em;
+      color: #fff;
+      font-size: 12px;
+      line-height: 1.35;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
     @media (max-width: 480px) {
       .visor-collage {
         gap: 7px;
@@ -514,6 +523,8 @@
         <img id="visorCollageImagen" class="visor-collage-imagen" alt=""
              draggable="false">
       </div>
+      <p id="visorCollageEstadoOriginal" class="visor-collage-estado-original"
+         role="status" aria-live="polite"></p>
       <div class="visor-collage-pie">
         <button type="button" class="visor-collage-boton"
                 id="btnFotoAnteriorCollage" aria-label="Fotografía anterior">‹</button>
@@ -2116,11 +2127,16 @@ function iniciarReintentosSincronizacion() {
   const visorCollageImagen = document.getElementById("visorCollageImagen");
   const visorCollageContador = document.getElementById("visorCollageContador");
   const visorCollageDetalle = document.getElementById("visorCollageDetalle");
+  const visorCollageEstadoOriginal = document.getElementById("visorCollageEstadoOriginal");
   const btnCerrarVisorCollage = document.getElementById("btnCerrarVisorCollage");
   const btnFotoAnteriorCollage = document.getElementById("btnFotoAnteriorCollage");
   const btnFotoSiguienteCollage = document.getElementById("btnFotoSiguienteCollage");
   let fotosParaCollage = [];
   let busquedaCollageEnCurso = false;
+  const originalesCollageCache = new Map();
+  const originalesCollagePendientes = new Map();
+  const MAX_ORIGINALES_CACHE_COLLAGE = 3;
+  let solicitudOriginalVisorCollage = 0;
 
   let indiceFotoVisorCollage = -1;
   let posicionScrollAntesVisorCollage = 0;
@@ -2214,11 +2230,103 @@ function iniciarReintentosSincronizacion() {
     aplicarTransformacionVisorCollage();
   }
 
+  function esSolicitudOriginalVisorVigente(numeroSolicitud, indice, foto) {
+    return !visorCollage.hidden &&
+      solicitudOriginalVisorCollage === numeroSolicitud &&
+      indiceFotoVisorCollage === indice &&
+      fotosParaCollage[indice] === foto;
+  }
+
+  async function cargarOriginalVisorCollage(foto, indice, numeroSolicitud) {
+    if (!foto || !foto.id) return;
+
+    if (!sessionTokenPWA) {
+      if (esSolicitudOriginalVisorVigente(numeroSolicitud, indice, foto)) {
+        visorCollageEstadoOriginal.textContent =
+          "Inicia sesión para recuperar la fotografía original. Se muestra la miniatura.";
+      }
+      return;
+    }
+
+    try {
+      const id = String(foto.id);
+      let dataUrl = originalesCollageCache.get(id);
+
+      if (dataUrl) {
+        // Actualizar el orden de uso para conservar en memoria las tres
+        // fotografías originales más recientes.
+        originalesCollageCache.delete(id);
+        originalesCollageCache.set(id, dataUrl);
+      } else {
+        let promesa = originalesCollagePendientes.get(id);
+
+        if (!promesa) {
+          promesa = solicitarServidor({
+            accion: "obtenerFotoOriginalCollage",
+            sessionToken: sessionTokenPWA,
+            id: id
+          }).then(resultado => {
+            if (!resultado || !resultado.ok || !resultado.base64) {
+              throw new Error(
+                resultado?.error || "El servidor no devolvió la fotografía original."
+              );
+            }
+
+            const mime = String(resultado.mime || "").toLowerCase();
+            const tiposCompatibles = [
+              "image/jpeg", "image/png", "image/webp", "image/gif"
+            ];
+            if (!tiposCompatibles.includes(mime)) {
+              throw new Error(
+                "El formato original (" + (mime || "desconocido") +
+                ") no es compatible con la vista del navegador."
+              );
+            }
+
+            return "data:" + mime + ";base64," + resultado.base64;
+          });
+
+          originalesCollagePendientes.set(id, promesa);
+        }
+
+        try {
+          dataUrl = await promesa;
+        } finally {
+          if (originalesCollagePendientes.get(id) === promesa) {
+            originalesCollagePendientes.delete(id);
+          }
+        }
+
+        originalesCollageCache.set(id, dataUrl);
+        while (originalesCollageCache.size > MAX_ORIGINALES_CACHE_COLLAGE) {
+          const idMasAntiguo = originalesCollageCache.keys().next().value;
+          originalesCollageCache.delete(idMasAntiguo);
+        }
+      }
+
+      if (!esSolicitudOriginalVisorVigente(numeroSolicitud, indice, foto)) {
+        return;
+      }
+
+      visorCollageImagen.src = dataUrl;
+      visorCollageEstadoOriginal.textContent = "Fotografía original cargada.";
+    } catch (error) {
+      console.warn("No se pudo cargar la fotografía original:", error);
+      if (esSolicitudOriginalVisorVigente(numeroSolicitud, indice, foto)) {
+        const mensaje = String(error && error.message ? error.message : error);
+        visorCollageEstadoOriginal.textContent =
+          "No se pudo cargar el original; se mantiene la miniatura. " + mensaje;
+      }
+    }
+  }
+
   function actualizarContenidoVisorCollage() {
     const foto = fotosParaCollage[indiceFotoVisorCollage];
     if (!foto) return;
 
+    const numeroSolicitud = ++solicitudOriginalVisorCollage;
     visorCollageImagen.src = foto.dataUrl;
+    visorCollageEstadoOriginal.textContent = "Cargando fotografía original...";
     visorCollageImagen.alt = (foto.cliente || "Cliente") + " — " +
       (foto.tipo || "Fotografía");
     visorCollageContador.textContent =
@@ -2236,6 +2344,8 @@ function iniciarReintentosSincronizacion() {
     btnFotoSiguienteCollage.disabled =
       indiceFotoVisorCollage >= fotosParaCollage.length - 1;
     reiniciarZoomVisorCollage();
+
+    cargarOriginalVisorCollage(foto, indiceFotoVisorCollage, numeroSolicitud);
   }
 
   function abrirVisorCollage(indice) {
@@ -2255,6 +2365,8 @@ function iniciarReintentosSincronizacion() {
     if (visorCollage.hidden) return;
 
     visorCollage.hidden = true;
+    solicitudOriginalVisorCollage++;
+    visorCollageEstadoOriginal.textContent = "";
     document.body.style.overflow = overflowBodyAntesVisorCollage;
     punterosVisorCollage.clear();
     modoGestoVisorCollage = "";
@@ -2504,6 +2616,7 @@ function iniciarReintentosSincronizacion() {
     galeriaCollage.replaceChildren();
     descargasCollage.replaceChildren();
     fotosParaCollage = [];
+    originalesCollageCache.clear();
 
     try {
       estadoCollage.textContent = "Buscando visitas y fotografías...";
