@@ -330,6 +330,116 @@
       line-height: 1.35;
       overflow-wrap: anywhere;
     }
+
+    /* Visor de fotografías del collage */
+    .collage-foto img {
+      cursor: zoom-in;
+    }
+    .collage-foto img:focus-visible {
+      outline: 3px solid #0284c7;
+      outline-offset: 2px;
+    }
+    .visor-collage {
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+      background: rgba(2, 6, 23, 0.97);
+      color: #fff;
+    }
+    .visor-collage[hidden] {
+      display: none;
+    }
+    .visor-collage-cabecera,
+    .visor-collage-pie {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+      max-width: 1100px;
+    }
+    .visor-collage-cabecera p,
+    .visor-collage-pie p {
+      margin: 0;
+      color: #fff;
+      font-size: 13px;
+      line-height: 1.4;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+    .visor-collage-boton {
+      flex: 0 0 auto;
+      width: auto;
+      min-width: 44px;
+      min-height: 44px;
+      margin: 0;
+      padding: 8px 13px;
+      border: 1px solid rgba(255,255,255,.35);
+      border-radius: 9px;
+      background: #334155;
+      color: #fff;
+      font-size: 18px;
+      line-height: 1;
+    }
+    .visor-collage-boton:disabled {
+      opacity: .35;
+      cursor: not-allowed;
+    }
+    .visor-collage-viewport {
+      display: flex;
+      flex: 1 1 auto;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 0;
+      max-width: 1100px;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .visor-collage-imagen {
+      display: block;
+      flex: 0 0 auto;
+      width: auto;
+      height: auto;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      transform: translate3d(0, 0, 0) scale(1);
+      transform-origin: center center;
+      will-change: transform;
+      pointer-events: none;
+      -webkit-user-drag: none;
+    }
+    .visor-collage-pie {
+      justify-content: center;
+    }
+    .visor-collage-pie p {
+      max-width: 850px;
+    }
+    @media (max-width: 480px) {
+      .visor-collage {
+        gap: 7px;
+        padding-left: 8px;
+        padding-right: 8px;
+      }
+      .visor-collage-boton {
+        min-width: 42px;
+        min-height: 42px;
+        padding: 7px 10px;
+      }
+      .visor-collage-cabecera p,
+      .visor-collage-pie p {
+        font-size: 12px;
+      }
+    }
     .collage-descargas a {
       display: block;
       margin: 9px 0;
@@ -390,6 +500,29 @@
     <div id="galeriaCollage" class="collage-galeria"></div>
     <button type="button" id="btnGenerarCollage" hidden>Generar collage</button>
     <div id="descargasCollage" class="collage-descargas"></div>
+
+    <div id="visorCollage" class="visor-collage" role="dialog"
+         aria-modal="true" aria-label="Visor de fotografías" hidden>
+      <div class="visor-collage-cabecera">
+        <button type="button" class="visor-collage-boton"
+                id="btnCerrarVisorCollage" aria-label="Cerrar visor">×</button>
+        <p id="visorCollageContador" aria-live="polite"></p>
+        <span aria-hidden="true" style="width:44px"></span>
+      </div>
+      <div id="visorCollageViewport" class="visor-collage-viewport"
+           tabindex="0" aria-label="Fotografía ampliable">
+        <img id="visorCollageImagen" class="visor-collage-imagen" alt=""
+             draggable="false">
+      </div>
+      <div class="visor-collage-pie">
+        <button type="button" class="visor-collage-boton"
+                id="btnFotoAnteriorCollage" aria-label="Fotografía anterior">‹</button>
+        <p id="visorCollageDetalle"></p>
+        <button type="button" class="visor-collage-boton"
+                id="btnFotoSiguienteCollage" aria-label="Fotografía siguiente">›</button>
+      </div>
+    </div>
+
     <button type="button" class="secondary" id="btnVolverMantenimiento">Volver al mantenimiento</button>
   </section>
 <form id="formulario">
@@ -1978,8 +2111,29 @@ function iniciarReintentosSincronizacion() {
   const btnBuscarFotos = document.getElementById("btnBuscarFotos");
   const btnGenerarCollage = document.getElementById("btnGenerarCollage");
   const descargasCollage = document.getElementById("descargasCollage");
+  const visorCollage = document.getElementById("visorCollage");
+  const visorCollageViewport = document.getElementById("visorCollageViewport");
+  const visorCollageImagen = document.getElementById("visorCollageImagen");
+  const visorCollageContador = document.getElementById("visorCollageContador");
+  const visorCollageDetalle = document.getElementById("visorCollageDetalle");
+  const btnCerrarVisorCollage = document.getElementById("btnCerrarVisorCollage");
+  const btnFotoAnteriorCollage = document.getElementById("btnFotoAnteriorCollage");
+  const btnFotoSiguienteCollage = document.getElementById("btnFotoSiguienteCollage");
   let fotosParaCollage = [];
   let busquedaCollageEnCurso = false;
+
+  let indiceFotoVisorCollage = -1;
+  let posicionScrollAntesVisorCollage = 0;
+  let overflowBodyAntesVisorCollage = "";
+  let elementoEnfocadoAntesVisorCollage = null;
+  let escalaVisorCollage = 1;
+  let desplazamientoXVisorCollage = 0;
+  let desplazamientoYVisorCollage = 0;
+  const punterosVisorCollage = new Map();
+  let modoGestoVisorCollage = "";
+  let inicioGestoVisorCollage = null;
+  let distanciaInicialPinzaVisorCollage = 0;
+  let escalaInicialPinzaVisorCollage = 1;
 
   function fechaLocalInputCollage() {
     const hoy = new Date();
@@ -2047,17 +2201,288 @@ function iniciarReintentosSincronizacion() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
+  function aplicarTransformacionVisorCollage() {
+    visorCollageImagen.style.transform =
+      "translate3d(" + desplazamientoXVisorCollage + "px, " +
+      desplazamientoYVisorCollage + "px, 0) scale(" + escalaVisorCollage + ")";
+  }
+
+  function reiniciarZoomVisorCollage() {
+    escalaVisorCollage = 1;
+    desplazamientoXVisorCollage = 0;
+    desplazamientoYVisorCollage = 0;
+    aplicarTransformacionVisorCollage();
+  }
+
+  function actualizarContenidoVisorCollage() {
+    const foto = fotosParaCollage[indiceFotoVisorCollage];
+    if (!foto) return;
+
+    visorCollageImagen.src = foto.dataUrl;
+    visorCollageImagen.alt = (foto.cliente || "Cliente") + " — " +
+      (foto.tipo || "Fotografía");
+    visorCollageContador.textContent =
+      (indiceFotoVisorCollage + 1) + " de " + fotosParaCollage.length;
+
+    const datos = [
+      foto.fecha || "",
+      "Cliente: " + (foto.cliente || "No disponible"),
+      "Operador: " + (foto.operador || "No disponible"),
+      foto.tipo || ""
+    ];
+    visorCollageDetalle.textContent = datos.filter(Boolean).join(" · ");
+
+    btnFotoAnteriorCollage.disabled = indiceFotoVisorCollage <= 0;
+    btnFotoSiguienteCollage.disabled =
+      indiceFotoVisorCollage >= fotosParaCollage.length - 1;
+    reiniciarZoomVisorCollage();
+  }
+
+  function abrirVisorCollage(indice) {
+    if (indice < 0 || indice >= fotosParaCollage.length) return;
+
+    posicionScrollAntesVisorCollage = window.scrollY;
+    overflowBodyAntesVisorCollage = document.body.style.overflow;
+    elementoEnfocadoAntesVisorCollage = document.activeElement;
+    indiceFotoVisorCollage = indice;
+    visorCollage.hidden = false;
+    document.body.style.overflow = "hidden";
+    actualizarContenidoVisorCollage();
+    btnCerrarVisorCollage.focus({ preventScroll: true });
+  }
+
+  function cerrarVisorCollage() {
+    if (visorCollage.hidden) return;
+
+    visorCollage.hidden = true;
+    document.body.style.overflow = overflowBodyAntesVisorCollage;
+    punterosVisorCollage.clear();
+    modoGestoVisorCollage = "";
+    indiceFotoVisorCollage = -1;
+
+    requestAnimationFrame(() => {
+      window.scrollTo(0, posicionScrollAntesVisorCollage);
+      if (
+        elementoEnfocadoAntesVisorCollage &&
+        elementoEnfocadoAntesVisorCollage.isConnected &&
+        typeof elementoEnfocadoAntesVisorCollage.focus === "function"
+      ) {
+        elementoEnfocadoAntesVisorCollage.focus({ preventScroll: true });
+      }
+    });
+  }
+
+  function cambiarFotoVisorCollage(direccion) {
+    const nuevoIndice = indiceFotoVisorCollage + direccion;
+    if (nuevoIndice < 0 || nuevoIndice >= fotosParaCollage.length) return;
+    indiceFotoVisorCollage = nuevoIndice;
+    actualizarContenidoVisorCollage();
+  }
+
+  function distanciaPunterosVisorCollage() {
+    const puntos = Array.from(punterosVisorCollage.values());
+    if (puntos.length < 2) return 0;
+    const dx = puntos[0].x - puntos[1].x;
+    const dy = puntos[0].y - puntos[1].y;
+    return Math.hypot(dx, dy);
+  }
+
+  function limitarDesplazamientoVisorCollage() {
+    const ancho = visorCollageViewport.clientWidth;
+    const alto = visorCollageViewport.clientHeight;
+    const limiteX = Math.max(0, ancho * (escalaVisorCollage - 1) / 2);
+    const limiteY = Math.max(0, alto * (escalaVisorCollage - 1) / 2);
+    desplazamientoXVisorCollage = Math.max(
+      -limiteX, Math.min(limiteX, desplazamientoXVisorCollage)
+    );
+    desplazamientoYVisorCollage = Math.max(
+      -limiteY, Math.min(limiteY, desplazamientoYVisorCollage)
+    );
+  }
+
   function crearTarjetaFotoCollage(foto) {
     const tarjeta = document.createElement("article");
     tarjeta.className = "collage-foto";
+
     const imagen = document.createElement("img");
     imagen.src = foto.dataUrl;
     imagen.alt = foto.cliente + " — " + foto.tipo;
-    const detalle = document.createElement("p");
-    detalle.textContent = foto.fecha + " · " + foto.cliente + " · " + foto.tipo;
-    tarjeta.append(imagen, detalle);
+    imagen.tabIndex = 0;
+    imagen.setAttribute("role", "button");
+    imagen.setAttribute("aria-label",
+      "Ampliar fotografía de " + (foto.cliente || "cliente"));
+    imagen.title = "Toca para ampliar";
+    imagen.addEventListener("click", () => {
+      abrirVisorCollage(fotosParaCollage.indexOf(foto));
+    });
+    imagen.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        abrirVisorCollage(fotosParaCollage.indexOf(foto));
+      }
+    });
+
+    const detalleFecha = document.createElement("p");
+    detalleFecha.textContent = foto.fecha || "";
+
+    const detalleCliente = document.createElement("p");
+    detalleCliente.textContent = "Cliente: " + (foto.cliente || "No disponible");
+
+    const detalleOperador = document.createElement("p");
+    detalleOperador.textContent = "Operador: " + (foto.operador || "No disponible");
+
+    const detalleTipo = document.createElement("p");
+    detalleTipo.textContent = foto.tipo || "";
+
+    tarjeta.append(
+      imagen,
+      detalleFecha,
+      detalleCliente,
+      detalleOperador,
+      detalleTipo
+    );
     galeriaCollage.appendChild(tarjeta);
   }
+
+  btnCerrarVisorCollage.addEventListener("click", cerrarVisorCollage);
+  btnFotoAnteriorCollage.addEventListener("click", () => {
+    cambiarFotoVisorCollage(-1);
+  });
+  btnFotoSiguienteCollage.addEventListener("click", () => {
+    cambiarFotoVisorCollage(1);
+  });
+
+  visorCollage.addEventListener("click", event => {
+    if (event.target === visorCollage) cerrarVisorCollage();
+  });
+
+  document.addEventListener("keydown", event => {
+    if (visorCollage.hidden) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      cerrarVisorCollage();
+    } else if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      cambiarFotoVisorCollage(-1);
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      cambiarFotoVisorCollage(1);
+    }
+  });
+
+  visorCollageViewport.addEventListener("pointerdown", event => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    visorCollageViewport.setPointerCapture(event.pointerId);
+    punterosVisorCollage.set(event.pointerId, {
+      x: event.clientX,
+      y: event.clientY
+    });
+
+    if (punterosVisorCollage.size === 1) {
+      modoGestoVisorCollage = escalaVisorCollage > 1 ? "pan" : "deslizar";
+      inicioGestoVisorCollage = {
+        x: event.clientX,
+        y: event.clientY,
+        desplazamientoX: desplazamientoXVisorCollage,
+        desplazamientoY: desplazamientoYVisorCollage
+      };
+    } else if (punterosVisorCollage.size === 2) {
+      modoGestoVisorCollage = "pinza";
+      distanciaInicialPinzaVisorCollage = distanciaPunterosVisorCollage();
+      escalaInicialPinzaVisorCollage = escalaVisorCollage;
+      inicioGestoVisorCollage = null;
+    }
+  });
+
+  visorCollageViewport.addEventListener("pointermove", event => {
+    if (!punterosVisorCollage.has(event.pointerId)) return;
+    punterosVisorCollage.set(event.pointerId, {
+      x: event.clientX,
+      y: event.clientY
+    });
+
+    if (
+      modoGestoVisorCollage === "pinza" &&
+      punterosVisorCollage.size >= 2
+    ) {
+      const distanciaActual = distanciaPunterosVisorCollage();
+      if (distanciaInicialPinzaVisorCollage > 0) {
+        escalaVisorCollage = Math.max(1, Math.min(
+          4,
+          escalaInicialPinzaVisorCollage *
+            distanciaActual / distanciaInicialPinzaVisorCollage
+        ));
+        if (escalaVisorCollage === 1) {
+          desplazamientoXVisorCollage = 0;
+          desplazamientoYVisorCollage = 0;
+        }
+        limitarDesplazamientoVisorCollage();
+        aplicarTransformacionVisorCollage();
+      }
+    } else if (
+      modoGestoVisorCollage === "pan" &&
+      punterosVisorCollage.size === 1 &&
+      inicioGestoVisorCollage
+    ) {
+      desplazamientoXVisorCollage =
+        inicioGestoVisorCollage.desplazamientoX +
+        event.clientX - inicioGestoVisorCollage.x;
+      desplazamientoYVisorCollage =
+        inicioGestoVisorCollage.desplazamientoY +
+        event.clientY - inicioGestoVisorCollage.y;
+      limitarDesplazamientoVisorCollage();
+      aplicarTransformacionVisorCollage();
+    }
+  });
+
+  function finalizarGestoVisorCollage(event, permitirDeslizar) {
+    if (!punterosVisorCollage.has(event.pointerId)) return;
+
+    if (
+      permitirDeslizar &&
+      modoGestoVisorCollage === "deslizar" &&
+      punterosVisorCollage.size === 1 &&
+      inicioGestoVisorCollage &&
+      escalaVisorCollage === 1
+    ) {
+      const dx = event.clientX - inicioGestoVisorCollage.x;
+      const dy = event.clientY - inicioGestoVisorCollage.y;
+      if (Math.abs(dx) > 65 && Math.abs(dy) < 90) {
+        cambiarFotoVisorCollage(dx < 0 ? 1 : -1);
+      }
+    }
+
+    punterosVisorCollage.delete(event.pointerId);
+    if (punterosVisorCollage.size === 0) {
+      modoGestoVisorCollage = "";
+      inicioGestoVisorCollage = null;
+    }
+  }
+
+  visorCollageViewport.addEventListener("pointerup", event => {
+    finalizarGestoVisorCollage(event, true);
+  });
+  visorCollageViewport.addEventListener("pointercancel", event => {
+    finalizarGestoVisorCollage(event, false);
+  });
+  visorCollageViewport.addEventListener("lostpointercapture", event => {
+    finalizarGestoVisorCollage(event, false);
+  });
+
+  visorCollageViewport.addEventListener("wheel", event => {
+    if (!event.ctrlKey && !event.metaKey) return;
+    event.preventDefault();
+    escalaVisorCollage = Math.max(
+      1,
+      Math.min(4, escalaVisorCollage + (event.deltaY < 0 ? 0.15 : -0.15))
+    );
+    if (escalaVisorCollage === 1) {
+      desplazamientoXVisorCollage = 0;
+      desplazamientoYVisorCollage = 0;
+    }
+    limitarDesplazamientoVisorCollage();
+    aplicarTransformacionVisorCollage();
+  }, { passive: false });
 
   btnBuscarFotos.addEventListener("click", async () => {
     if (busquedaCollageEnCurso) return;
