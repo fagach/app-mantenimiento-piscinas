@@ -123,8 +123,11 @@
     }
 
     .acciones-foto button {
-      margin-top: 7px;
-      padding: 11px 8px;
+      margin-top: 5px;
+      padding: 7px 6px;
+      font-size: 13px;
+      line-height: 1.2;
+      min-height: 36px;
     }
 
     .nombre-foto {
@@ -2856,17 +2859,38 @@ function iniciarReintentosSincronizacion() {
 async function mostrarRegistros() {
   lista.replaceChildren();
 
-  // Mostrar únicamente visitas de los últimos 8 días.
-  // Los registros antiguos permanecen en IndexedDB y no se eliminan.
-  const limiteFecha = Date.now() - 8 * 24 * 60 * 60 * 1000;
+  // Mostrar las visitas del día local actual y conservar siempre
+  // todas las que sigan pendientes de sincronización, sin importar su fecha.
+  const ahora = new Date();
+  const inicioDia = new Date(
+    ahora.getFullYear(),
+    ahora.getMonth(),
+    ahora.getDate()
+  ).getTime();
+  const inicioManana = new Date(
+    ahora.getFullYear(),
+    ahora.getMonth(),
+    ahora.getDate() + 1
+  ).getTime();
+
   const registros = (await obtenerTodas())
     .filter(registro => {
       const fechaRegistro = new Date(registro.fecha).getTime();
-      return Number.isFinite(fechaRegistro) && fechaRegistro >= limiteFecha;
+      const pendiente =
+        registro.estado === "Pendiente de sincronización";
+      const registradoHoy =
+        Number.isFinite(fechaRegistro) &&
+        fechaRegistro >= inicioDia &&
+        fechaRegistro < inicioManana;
+
+      return pendiente || registradoHoy;
     })
-    .sort(
-      (a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime()
-    );
+    .sort((a, b) => {
+      const fechaA = new Date(a.fecha).getTime();
+      const fechaB = new Date(b.fecha).getTime();
+      return (Number.isFinite(fechaB) ? fechaB : 0) -
+        (Number.isFinite(fechaA) ? fechaA : 0);
+    });
 
   if (registros.length === 0) {
     const li = document.createElement("li");
