@@ -116,6 +116,24 @@
 
     button.secondary { background: #475569; }
 
+    .acciones-foto {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .acciones-foto button {
+      margin-top: 7px;
+      padding: 11px 8px;
+    }
+
+    .nombre-foto {
+      margin: 6px 0 0;
+      color: #475569;
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+
     .note {
       font-size: 14px;
       color: #475569;
@@ -631,13 +649,27 @@
   <label for="novedades">Observaciones</label>
   <textarea id="novedades" name="novedades" rows="3"></textarea>
 
-  <label for="fotoMantenimiento">Foto Mantenimiento (obligatoria)</label>
+  <label>Foto Mantenimiento (obligatoria)</label>
+  <div class="acciones-foto">
+    <button type="button" class="secondary" id="tomarFotoMantenimiento">Tomar foto</button>
+    <button type="button" class="secondary" id="elegirFotoMantenimiento">Elegir de galería</button>
+  </div>
   <input id="fotoMantenimiento" name="fotoMantenimiento"
-         type="file" accept="image/*" required>
+         type="file" accept="image/*" hidden>
+  <input id="fotoMantenimientoCamara" type="file"
+         accept="image/*" capture="environment" hidden>
+  <p class="nombre-foto" id="nombreFotoMantenimiento" aria-live="polite">No se ha seleccionado ninguna foto.</p>
 
-  <label for="fotoNovedades">Foto Novedades (opcional)</label>
+  <label>Foto Novedades (opcional)</label>
+  <div class="acciones-foto">
+    <button type="button" class="secondary" id="tomarFotoNovedades">Tomar foto</button>
+    <button type="button" class="secondary" id="elegirFotoNovedades">Elegir de galería</button>
+  </div>
   <input id="fotoNovedades" name="fotoNovedades"
-         type="file" accept="image/*">
+         type="file" accept="image/*" hidden>
+  <input id="fotoNovedadesCamara" type="file"
+         accept="image/*" capture="environment" hidden>
+  <p class="nombre-foto" id="nombreFotoNovedades" aria-live="polite">No se ha seleccionado ninguna foto.</p>
 
   <button type="submit">Guardar Visita</button>
 </form>
@@ -2909,6 +2941,54 @@ async function mostrarRegistros() {
     campo.addEventListener("blur", () => validarCantidad(campo));
   });
 
+  let fotoMantenimientoSeleccionada = null;
+  let fotoNovedadesSeleccionada = null;
+
+  function configurarSelectorFoto(tipo) {
+    const campo = document.getElementById(tipo === "mantenimiento"
+      ? "fotoMantenimiento" : "fotoNovedades");
+    const campoCamara = document.getElementById(tipo === "mantenimiento"
+      ? "fotoMantenimientoCamara" : "fotoNovedadesCamara");
+    const nombre = document.getElementById(tipo === "mantenimiento"
+      ? "nombreFotoMantenimiento" : "nombreFotoNovedades");
+    const botonCamara = document.getElementById(tipo === "mantenimiento"
+      ? "tomarFotoMantenimiento" : "tomarFotoNovedades");
+    const botonGaleria = document.getElementById(tipo === "mantenimiento"
+      ? "elegirFotoMantenimiento" : "elegirFotoNovedades");
+
+    botonCamara.addEventListener("click", () => campoCamara.click());
+    botonGaleria.addEventListener("click", () => campo.click());
+
+    const actualizarSeleccion = archivo => {
+      if (!archivo) return;
+      if (tipo === "mantenimiento") {
+        fotoMantenimientoSeleccionada = archivo;
+      } else {
+        fotoNovedadesSeleccionada = archivo;
+      }
+      nombre.textContent = "Foto seleccionada: " + archivo.name;
+    };
+
+    campo.addEventListener("change", () => {
+      actualizarSeleccion(campo.files && campo.files[0]);
+    });
+    campoCamara.addEventListener("change", () => {
+      actualizarSeleccion(campoCamara.files && campoCamara.files[0]);
+    });
+  }
+
+  configurarSelectorFoto("mantenimiento");
+  configurarSelectorFoto("novedades");
+
+  formulario.addEventListener("reset", () => {
+    fotoMantenimientoSeleccionada = null;
+    fotoNovedadesSeleccionada = null;
+    document.getElementById("nombreFotoMantenimiento").textContent =
+      "No se ha seleccionado ninguna foto.";
+    document.getElementById("nombreFotoNovedades").textContent =
+      "No se ha seleccionado ninguna foto.";
+  });
+
   formulario.addEventListener("submit", async event => {
     event.preventDefault();
 
@@ -2934,11 +3014,15 @@ async function mostrarRegistros() {
       return;
     }
 
-    const fotoMantenimiento =
-      document.getElementById("fotoMantenimiento").files[0] || null;
+    if (!fotoMantenimientoSeleccionada) {
+      estado.textContent = "Debes tomar o elegir la foto de mantenimiento antes de guardar.";
+      guardandoVisita = false;
+      botonGuardarVisita.disabled = false;
+      return;
+    }
 
-    const fotoNovedades =
-      document.getElementById("fotoNovedades").files[0] || null;
+    const fotoMantenimiento = fotoMantenimientoSeleccionada;
+    const fotoNovedades = fotoNovedadesSeleccionada;
     
     const fechaVisita = new Date().toISOString();
        
