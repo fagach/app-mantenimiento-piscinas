@@ -2966,9 +2966,14 @@ async function mostrarRegistros() {
       : new File([archivo], nombreArchivo, {
           type: archivo.type || "image/jpeg"
         });
+    const esAndroid = /Android/i.test(navigator.userAgent || "");
 
     try {
+      // En Android, evitar el menú Compartir: Chrome y otros navegadores
+      // descargan el JPG directamente a la carpeta Descargas.
+      // En iPhone se conserva el flujo de compartir que ya fue probado.
       if (
+        !esAndroid &&
         navigator.share &&
         (!navigator.canShare || navigator.canShare({ files: [archivoCompartir] }))
       ) {
@@ -2983,7 +2988,7 @@ async function mostrarRegistros() {
         );
         if (botonGuardar) botonGuardar.hidden = true;
         estado.textContent =
-          "Se completó la acción de compartir la fotografía."; 
+          "Se completó la acción de compartir la fotografía.";
         return;
       }
 
@@ -3002,13 +3007,14 @@ async function mostrarRegistros() {
           : "guardarFotoNovedades"
       );
       if (botonGuardar) botonGuardar.hidden = true;
-      estado.textContent =
-        "Se inició la descarga de la fotografía. Si no aparece en el carrete, búscala en Descargas y guárdala desde allí.";
+      estado.textContent = esAndroid
+        ? "Se inició la descarga de la fotografía. Búscala en Descargas; desde allí puedes abrirla o moverla a la Galería."
+        : "Se inició la descarga de la fotografía. Si no aparece en el carrete, búscala en Descargas y guárdala desde allí.";
     } catch (error) {
       if (error && error.name === "AbortError") return;
-      console.warn("No se pudo compartir la fotografía:", error);
+      console.warn("No se pudo guardar la copia de la fotografía:", error);
       estado.textContent =
-        "No se pudo abrir la opción para guardar la foto. La imagen sigue seleccionada para el registro.";
+        "No se pudo guardar la copia de la foto. La imagen original sigue seleccionada para el registro.";
     }
   }
 
