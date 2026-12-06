@@ -328,6 +328,7 @@
       margin: 5px 0 0;
       font-size: 11px;
       line-height: 1.35;
+      white-space: pre-line;
       overflow-wrap: anywhere;
     }
 
@@ -423,6 +424,7 @@
     }
     .visor-collage-pie p {
       max-width: 850px;
+      white-space: pre-line;
     }
     .visor-collage-estado-original {
       margin: 0;
@@ -2417,9 +2419,13 @@ function iniciarReintentosSincronizacion() {
   function formatearFechaTipoFotoCollage(foto) {
     const fecha = String(foto?.fecha || "").trim();
     const marca = obtenerMarcaTipoFotoCollage(foto);
-    return [fecha, marca ? "(" + marca + ")" : ""]
-      .filter(Boolean)
-      .join(" ");
+    const cliente = String(foto?.cliente || "").trim();
+    const operador = String(foto?.operador || "").trim();
+    return [
+      [fecha, marca ? "(" + marca + ")" : ""].filter(Boolean).join(" "),
+      cliente,
+      operador
+    ].filter(Boolean).join("\n");
   }
 
   function crearTarjetaFotoCollage(foto) {
