@@ -2332,13 +2332,8 @@ function iniciarReintentosSincronizacion() {
     visorCollageContador.textContent =
       (indiceFotoVisorCollage + 1) + " de " + fotosParaCollage.length;
 
-    const datos = [
-      foto.fecha || "",
-      "Cliente: " + (foto.cliente || "No disponible"),
-      "Operador: " + (foto.operador || "No disponible"),
-      foto.tipo || ""
-    ];
-    visorCollageDetalle.textContent = datos.filter(Boolean).join(" · ");
+    visorCollageDetalle.textContent =
+      formatearFechaTipoFotoCollage(foto);
 
     btnFotoAnteriorCollage.disabled = indiceFotoVisorCollage <= 0;
     btnFotoSiguienteCollage.disabled =
@@ -2412,17 +2407,31 @@ function iniciarReintentosSincronizacion() {
     );
   }
 
+  function obtenerMarcaTipoFotoCollage(foto) {
+    const tipo = String(foto?.tipo || "").trim().toLowerCase();
+    if (tipo.includes("mantenimiento")) return "M";
+    if (tipo.includes("novedad")) return "N";
+    return "";
+  }
+
+  function formatearFechaTipoFotoCollage(foto) {
+    const fecha = String(foto?.fecha || "").trim();
+    const marca = obtenerMarcaTipoFotoCollage(foto);
+    return [fecha, marca ? "(" + marca + ")" : ""]
+      .filter(Boolean)
+      .join(" ");
+  }
+
   function crearTarjetaFotoCollage(foto) {
     const tarjeta = document.createElement("article");
     tarjeta.className = "collage-foto";
 
     const imagen = document.createElement("img");
     imagen.src = foto.dataUrl;
-    imagen.alt = foto.cliente + " — " + foto.tipo;
+    imagen.alt = "Fotografía " + (foto.tipo || "");
     imagen.tabIndex = 0;
     imagen.setAttribute("role", "button");
-    imagen.setAttribute("aria-label",
-      "Ampliar fotografía de " + (foto.cliente || "cliente"));
+    imagen.setAttribute("aria-label", "Ampliar fotografía");
     imagen.title = "Toca para ampliar";
     imagen.addEventListener("click", () => {
       abrirVisorCollage(fotosParaCollage.indexOf(foto));
@@ -2435,24 +2444,9 @@ function iniciarReintentosSincronizacion() {
     });
 
     const detalleFecha = document.createElement("p");
-    detalleFecha.textContent = foto.fecha || "";
+    detalleFecha.textContent = formatearFechaTipoFotoCollage(foto);
 
-    const detalleCliente = document.createElement("p");
-    detalleCliente.textContent = "Cliente: " + (foto.cliente || "No disponible");
-
-    const detalleOperador = document.createElement("p");
-    detalleOperador.textContent = "Operador: " + (foto.operador || "No disponible");
-
-    const detalleTipo = document.createElement("p");
-    detalleTipo.textContent = foto.tipo || "";
-
-    tarjeta.append(
-      imagen,
-      detalleFecha,
-      detalleCliente,
-      detalleOperador,
-      detalleTipo
-    );
+    tarjeta.append(imagen, detalleFecha);
     galeriaCollage.appendChild(tarjeta);
   }
 
