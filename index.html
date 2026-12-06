@@ -134,6 +134,15 @@
       overflow-wrap: anywhere;
     }
 
+    .guardar-foto {
+      margin-top: 7px;
+      background: #0f766e;
+    }
+
+    .guardar-foto[hidden] {
+      display: none;
+    }
+
     .note {
       font-size: 14px;
       color: #475569;
@@ -659,6 +668,7 @@
   <input id="fotoMantenimientoCamara" type="file"
          accept="image/*" capture="environment" hidden>
   <p class="nombre-foto" id="nombreFotoMantenimiento" aria-live="polite">No se ha seleccionado ninguna foto.</p>
+  <button type="button" class="guardar-foto" id="guardarFotoMantenimiento" hidden>Guardar en carrete</button>
 
   <label>Foto Novedades (opcional)</label>
   <div class="acciones-foto">
@@ -670,6 +680,7 @@
   <input id="fotoNovedadesCamara" type="file"
          accept="image/*" capture="environment" hidden>
   <p class="nombre-foto" id="nombreFotoNovedades" aria-live="polite">No se ha seleccionado ninguna foto.</p>
+  <button type="button" class="guardar-foto" id="guardarFotoNovedades" hidden>Guardar en carrete</button>
 
   <button type="submit">Guardar Visita</button>
 </form>
@@ -2944,6 +2955,51 @@ async function mostrarRegistros() {
   let fotoMantenimientoSeleccionada = null;
   let fotoNovedadesSeleccionada = null;
 
+  async function guardarCopiaEnDispositivo(archivo, tipo) {
+    if (!archivo) return;
+
+    const nombreArchivo = archivo.name || (
+      "foto-" + tipo + "-" + Date.now() + ".jpg"
+    );
+    const archivoCompartir = archivo instanceof File
+      ? archivo
+      : new File([archivo], nombreArchivo, {
+          type: archivo.type || "image/jpeg"
+        });
+
+    try {
+      if (
+        navigator.share &&
+        (!navigator.canShare || navigator.canShare({ files: [archivoCompartir] }))
+      ) {
+        await navigator.share({
+          files: [archivoCompartir],
+          title: "Foto de " + tipo
+        });
+        estado.textContent =
+          "Se completó la acción de compartir. Si elegiste «Guardar imagen» o «Guardar en Fotos», la copia quedó en el carrete.";
+        return;
+      }
+
+      const url = URL.createObjectURL(archivoCompartir);
+      const enlace = document.createElement("a");
+      enlace.href = url;
+      enlace.download = nombreArchivo;
+      enlace.style.display = "none";
+      document.body.appendChild(enlace);
+      enlace.click();
+      enlace.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      estado.textContent =
+        "El navegador descargó la fotografía. Si no aparece en el carrete, búscala en Descargas y guárdala desde allí.";
+    } catch (error) {
+      if (error && error.name === "AbortError") return;
+      console.warn("No se pudo compartir la fotografía:", error);
+      estado.textContent =
+        "No se pudo abrir la opción para guardar la foto. La imagen sigue seleccionada para el registro.";
+    }
+  }
+
   function configurarSelectorFoto(tipo) {
     const campo = document.getElementById(tipo === "mantenimiento"
       ? "fotoMantenimiento" : "fotoNovedades");
@@ -2955,12 +3011,22 @@ async function mostrarRegistros() {
       ? "tomarFotoMantenimiento" : "tomarFotoNovedades");
     const botonGaleria = document.getElementById(tipo === "mantenimiento"
       ? "elegirFotoMantenimiento" : "elegirFotoNovedades");
+    const botonGuardar = document.getElementById(tipo === "mantenimiento"
+      ? "guardarFotoMantenimiento" : "guardarFotoNovedades");
+
+    let archivoSeleccionado = null;
+
+    botonGuardar.addEventListener("click", () => {
+      guardarCopiaEnDispositivo(archivoSeleccionado, tipo);
+    });
 
     botonCamara.addEventListener("click", () => campoCamara.click());
     botonGaleria.addEventListener("click", () => campo.click());
 
     const actualizarSeleccion = archivo => {
       if (!archivo) return;
+      archivoSeleccionado = archivo;
+      botonGuardar.hidden = false;
       if (tipo === "mantenimiento") {
         fotoMantenimientoSeleccionada = archivo;
       } else {
@@ -2987,6 +3053,8 @@ async function mostrarRegistros() {
       "No se ha seleccionado ninguna foto.";
     document.getElementById("nombreFotoNovedades").textContent =
       "No se ha seleccionado ninguna foto.";
+    document.getElementById("guardarFotoMantenimiento").hidden = true;
+    document.getElementById("guardarFotoNovedades").hidden = true;
   });
 
   formulario.addEventListener("submit", async event => {
