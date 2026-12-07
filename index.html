@@ -805,6 +805,19 @@
     <button type="button" class="secondary" id="btnVolverMantenimiento">Volver al mantenimiento</button>
   </section>
 <form id="formulario">
+  <section id="selectorClientesAsignados" hidden>
+    <p class="note"><strong>Visitas programadas</strong></p>
+    <button type="button" class="secondary" id="btnCargarClientesAsignados">
+      Cargar mis clientes
+    </button>
+    <label for="clienteAsignado">Selecciona el cliente</label>
+    <select id="clienteAsignado" disabled>
+      <option value="" selected disabled>Carga primero tus clientes asignados</option>
+    </select>
+    <p class="note" id="estadoClientesAsignados" role="status" aria-live="polite"></p>
+    <a id="irClienteAsignado" hidden target="_blank" rel="noopener noreferrer"
+       style="display:inline-block;padding:5px 9px;border-radius:6px;background:#475569;color:#fff;font-weight:bold;font-size:13px;text-decoration:none;">IR</a>
+  </section>
   <label for="cliente">Cliente</label>
   <textarea id="cliente" name="cliente" rows="1"
             autocomplete="off" required></textarea>
@@ -955,14 +968,6 @@
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
   </p>
-  <section id="pruebaClientesAsignados" hidden>
-    <p class="note"><strong>Prueba temporal: clientes asignados</strong></p>
-    <button type="button" class="secondary" id="btnProbarClientesAsignados">
-      Consultar mis clientes asignados
-    </button>
-    <p id="estadoPruebaClientes" class="note" role="status" aria-live="polite"></p>
-    <ul id="listaPruebaClientes" class="note"></ul>
-  </section>
   <button type="button" class="secondary" id="btnCerrarSesion" hidden>
     Cerrar sesión
   </button>
@@ -1086,6 +1091,13 @@
     operador.readOnly = false;
     tipo.selectedIndex = 0;
     tipo.disabled = true;
+    const selectorCliente = document.getElementById("clienteAsignado");
+    if (selectorCliente) selectorCliente.selectedIndex = 0;
+    const enlaceMaps = document.getElementById("irClienteAsignado");
+    if (enlaceMaps) {
+      enlaceMaps.hidden = true;
+      enlaceMaps.removeAttribute("href");
+    }
     cliente.readOnly = true;
     operador.readOnly = true;
     visitaAutorizadaPorEnlace = false;
@@ -1403,7 +1415,7 @@ async function restaurarSesionGuardada() {
       throw new Error(resultado?.error || "La sesión ya no es válida.");
     }
     perfilSesion = resultado;
-    document.getElementById("pruebaClientesAsignados").hidden = false;
+    document.getElementById("selectorClientesAsignados").hidden = false;
     actualizarAvisoInicioSesion();
     document.getElementById("btnCerrarSesion").hidden = false;
     document.getElementById("autorizacionFotos").hidden =
@@ -1475,9 +1487,7 @@ async function cerrarSesionVoluntaria() {
   localStorage.removeItem(CLAVE_SESION_PWA);
   idTokenGoogle = null;
   perfilSesion = null;
-  document.getElementById("pruebaClientesAsignados").hidden = true;
-  document.getElementById("estadoPruebaClientes").textContent = "";
-  document.getElementById("listaPruebaClientes").replaceChildren();
+  document.getElementById("selectorClientesAsignados").hidden = true;
   actualizarAvisoInicioSesion();
   document.getElementById("btnCerrarSesion").hidden = true;
   document.getElementById("autorizacionFotos").hidden = true;
@@ -1664,7 +1674,7 @@ async function recibirCredencialGoogle(respuesta) {
     sessionTokenPWA = sesion.sessionToken;
     localStorage.setItem(CLAVE_SESION_PWA, sessionTokenPWA);
     perfilSesion = sesion;
-    document.getElementById("pruebaClientesAsignados").hidden = false;
+    document.getElementById("selectorClientesAsignados").hidden = false;
     actualizarAvisoInicioSesion();
     idTokenGoogle = credencialGoogle;
     document.getElementById("btnCerrarSesion").hidden = false;
@@ -3466,7 +3476,9 @@ async function mostrarRegistros() {
       formulario.reset();
       limpiarParametrosVisita();
       document.getElementById("estadoUsuario").textContent =
-        "Visita guardada. Para registrar otra, abre el siguiente enlace personalizado de WhatsApp.";
+        registro.tipo === "Programada"
+          ? "Visita guardada. Para registrar otra programada, selecciona otro cliente de tu lista."
+          : "Visita guardada. Para registrar otra no programada, abre el siguiente enlace personalizado de WhatsApp.";
       guardandoVisita = false;
       camposCantidad.forEach(campo => mostrarError(campo, ""));
       await mostrarRegistros();
@@ -3483,7 +3495,9 @@ async function mostrarRegistros() {
         formulario.reset();
         limpiarParametrosVisita();
         document.getElementById("estadoUsuario").textContent =
-          "Visita guardada. Para registrar otra, abre el siguiente enlace personalizado de WhatsApp.";
+          registro.tipo === "Programada"
+          ? "Visita guardada. Para registrar otra programada, selecciona otro cliente de tu lista."
+          : "Visita guardada. Para registrar otra no programada, abre el siguiente enlace personalizado de WhatsApp.";
         guardandoVisita = false;
         camposCantidad.forEach(campo => mostrarError(campo, ""));
 
@@ -3560,105 +3574,139 @@ async function mostrarRegistros() {
     }
   })();
 
-  document.getElementById("btnProbarClientesAsignados")
-    .addEventListener("click", async () => {
-      const boton = document.getElementById("btnProbarClientesAsignados");
-      const salida = document.getElementById("estadoPruebaClientes");
-      const lista = document.getElementById("listaPruebaClientes");
-  
-      if (!sessionTokenPWA || !perfilSesion) {
-        salida.textContent = "Inicia sesión para realizar la consulta.";
-        return;
+
+  // Selector de clientes programados: consulta y precarga datos del formulario.
+  const botonCargarClientesAsignados =
+    document.getElementById("btnCargarClientesAsignados");
+  const campoClienteAsignado = document.getElementById("clienteAsignado");
+  const estadoClientesAsignados =
+    document.getElementById("estadoClientesAsignados");
+  const enlaceIrClienteAsignado =
+    document.getElementById("irClienteAsignado");
+  let clientesAsignadosCargados = [];
+  let operadorClientesAsignados = "";
+
+  function validarEnlaceMapsCliente(cliente) {
+    if (typeof cliente?.mapsUrl !== "string" || !cliente.mapsUrl) return "";
+    try {
+      const url = new URL(cliente.mapsUrl);
+      return url.protocol === "https:" &&
+        url.hostname === "www.google.com" &&
+        url.pathname.startsWith("/maps/")
+        ? url.href
+        : "";
+    } catch (_) {
+      return "";
+    }
+  }
+
+  botonCargarClientesAsignados.addEventListener("click", async () => {
+    if (!sessionTokenPWA || !perfilSesion) {
+      estadoClientesAsignados.textContent =
+        "Inicia sesión con tu cuenta autorizada para cargar tus clientes.";
+      return;
+    }
+
+    botonCargarClientesAsignados.disabled = true;
+    campoClienteAsignado.disabled = true;
+    estadoClientesAsignados.textContent = "Consultando clientes asignados...";
+    enlaceIrClienteAsignado.hidden = true;
+
+    try {
+      const respuesta = await solicitarServidor({
+        accion: "listarClientesAsignados",
+        sessionToken: sessionTokenPWA
+      });
+
+      if (!respuesta || !respuesta.ok ||
+          !Array.isArray(respuesta.clientes) ||
+          !String(respuesta.operador || "").trim()) {
+        throw new Error(
+          respuesta?.error || "La respuesta de clientes asignados no es válida."
+        );
       }
-  
-      boton.disabled = true;
-      salida.textContent = "Consultando clientes asignados...";
-      lista.replaceChildren();
-  
-      try {
-        const respuesta = await solicitarServidor({
-          accion: "listarClientesAsignados",
-          sessionToken: sessionTokenPWA
-        });
-        if (!respuesta || !respuesta.ok || !Array.isArray(respuesta.clientes)) {
-          throw new Error(respuesta?.error || "La respuesta del servidor no tiene el formato esperado.");
-        }
-  
-        salida.textContent =
-          "Operador identificado: " + (respuesta.operador || "No informado") +
-          ". Clientes asignados: " + respuesta.cantidad + ".";
-        respuesta.clientes.forEach(cliente => {
-          const elemento = document.createElement("li");
-          elemento.style.display = "flex";
-          elemento.style.alignItems = "center";
-          elemento.style.justifyContent = "space-between";
-          elemento.style.gap = "10px";
 
-          const nombre = document.createElement("span");
-          nombre.textContent = cliente.nombre || "(Cliente sin nombre)";
-          elemento.appendChild(nombre);
+      operadorClientesAsignados = String(respuesta.operador).trim();
+      clientesAsignadosCargados = respuesta.clientes.filter(cliente =>
+        cliente && String(cliente.nombre || "").trim()
+      );
 
-          const acciones = document.createElement("span");
-          acciones.style.display = "inline-flex";
-          acciones.style.alignItems = "center";
-          acciones.style.gap = "8px";
+      campoClienteAsignado.replaceChildren();
+      const opcionInicial = document.createElement("option");
+      opcionInicial.value = "";
+      opcionInicial.textContent = clientesAsignadosCargados.length
+        ? "Selecciona un cliente programado"
+        : "No tienes clientes asignados";
+      opcionInicial.disabled = true;
+      opcionInicial.selected = true;
+      campoClienteAsignado.appendChild(opcionInicial);
 
-          const tieneCoordenadas =
-            cliente.latitud !== null && cliente.latitud !== undefined &&
-            cliente.longitud !== null && cliente.longitud !== undefined;
-          let urlMaps = null;
-          if (typeof cliente.mapsUrl === "string" && cliente.mapsUrl) {
-            try {
-              const urlValidada = new URL(cliente.mapsUrl);
-              if (urlValidada.protocol === "https:" &&
-                  urlValidada.hostname === "www.google.com" &&
-                  urlValidada.pathname.startsWith("/maps/")) {
-                urlMaps = urlValidada.href;
-              }
-            } catch (_) {}
-          }
+      clientesAsignadosCargados.forEach((cliente, indice) => {
+        const opcion = document.createElement("option");
+        opcion.value = String(indice);
+        opcion.textContent = String(cliente.nombre).trim();
+        campoClienteAsignado.appendChild(opcion);
+      });
 
-          if (tieneCoordenadas && urlMaps) {
-            const coordenadas = document.createElement("small");
-            coordenadas.textContent = cliente.latitud + ", " + cliente.longitud;
-            coordenadas.style.color = "#64748b";
-            acciones.appendChild(coordenadas);
+      campoClienteAsignado.disabled = clientesAsignadosCargados.length === 0;
+      estadoClientesAsignados.textContent =
+        "Operador: " + operadorClientesAsignados +
+        " · Clientes asignados: " + clientesAsignadosCargados.length + ".";
+    } catch (error) {
+      clientesAsignadosCargados = [];
+      operadorClientesAsignados = "";
+      campoClienteAsignado.replaceChildren();
+      const opcionError = document.createElement("option");
+      opcionError.value = "";
+      opcionError.textContent = "No se pudo cargar la lista";
+      opcionError.disabled = true;
+      opcionError.selected = true;
+      campoClienteAsignado.appendChild(opcionError);
+      estadoClientesAsignados.textContent =
+        "No se pudo cargar la lista: " + (error.message || String(error));
+    } finally {
+      botonCargarClientesAsignados.disabled = false;
+    }
+  });
 
-            const ir = document.createElement("a");
-            ir.href = urlMaps;
-            ir.target = "_blank";
-            ir.rel = "noopener noreferrer";
-            ir.textContent = "IR";
-            ir.setAttribute("aria-label", "Abrir ubicación de " +
-              (cliente.nombre || "cliente") + " en Google Maps");
-            ir.style.display = "inline-block";
-            ir.style.padding = "5px 9px";
-            ir.style.borderRadius = "6px";
-            ir.style.background = "#475569";
-            ir.style.color = "#fff";
-            ir.style.fontWeight = "bold";
-            ir.style.fontSize = "13px";
-            ir.style.textDecoration = "none";
-            acciones.appendChild(ir);
-          } else {
-            const sinUbicacion = document.createElement("small");
-            sinUbicacion.textContent = "Sin ubicación";
-            sinUbicacion.style.color = "#b45309";
-            acciones.appendChild(sinUbicacion);
-          }
+  campoClienteAsignado.addEventListener("change", () => {
+    const indice = Number(campoClienteAsignado.value);
+    const clienteSeleccionado = clientesAsignadosCargados[indice];
 
-          elemento.appendChild(acciones);
-          lista.appendChild(elemento);
-        });
-        if (respuesta.clientes.length === 0) {
-          salida.textContent += " No se encontraron clientes asignados.";
-        }
-      } catch (error) {
-        salida.textContent = "La consulta no se pudo completar: " + error.message;
-      } finally {
-        boton.disabled = false;
-      }
-    });
+    if (!Number.isInteger(indice) || !clienteSeleccionado ||
+        !operadorClientesAsignados || !sessionTokenPWA) {
+      return;
+    }
+
+    campoCliente.value = String(clienteSeleccionado.nombre).trim();
+    ajustarAlturaCliente();
+    document.getElementById("operador").value = operadorClientesAsignados;
+    document.getElementById("tipo").value = "Programada";
+
+    campoCliente.readOnly = true;
+    document.getElementById("operador").readOnly = true;
+    document.getElementById("tipo").disabled = true;
+    visitaAutorizadaPorEnlace = true;
+    botonGuardarVisita.disabled = false;
+
+    const mapsUrl = validarEnlaceMapsCliente(clienteSeleccionado);
+    if (mapsUrl) {
+      enlaceIrClienteAsignado.href = mapsUrl;
+      enlaceIrClienteAsignado.hidden = false;
+      enlaceIrClienteAsignado.setAttribute(
+        "aria-label",
+        "Abrir ubicación de " + campoCliente.value + " en Google Maps"
+      );
+    } else {
+      enlaceIrClienteAsignado.hidden = true;
+      enlaceIrClienteAsignado.removeAttribute("href");
+    }
+
+    estadoClientesAsignados.textContent =
+      "Visita programada preparada para " + campoCliente.value +
+      ". Operador y tipo de visita se completaron automáticamente.";
+  });
+
 })();
 </script>
   
