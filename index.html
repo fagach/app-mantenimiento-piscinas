@@ -3589,7 +3589,65 @@ async function mostrarRegistros() {
           ". Clientes asignados: " + respuesta.cantidad + ".";
         respuesta.clientes.forEach(cliente => {
           const elemento = document.createElement("li");
-          elemento.textContent = cliente.nombre || "(Cliente sin nombre)";
+          elemento.style.display = "flex";
+          elemento.style.alignItems = "center";
+          elemento.style.justifyContent = "space-between";
+          elemento.style.gap = "10px";
+
+          const nombre = document.createElement("span");
+          nombre.textContent = cliente.nombre || "(Cliente sin nombre)";
+          elemento.appendChild(nombre);
+
+          const acciones = document.createElement("span");
+          acciones.style.display = "inline-flex";
+          acciones.style.alignItems = "center";
+          acciones.style.gap = "8px";
+
+          const tieneCoordenadas =
+            cliente.latitud !== null && cliente.latitud !== undefined &&
+            cliente.longitud !== null && cliente.longitud !== undefined;
+          let urlMaps = null;
+          if (typeof cliente.mapsUrl === "string" && cliente.mapsUrl) {
+            try {
+              const urlValidada = new URL(cliente.mapsUrl);
+              if (urlValidada.protocol === "https:" &&
+                  urlValidada.hostname === "www.google.com" &&
+                  urlValidada.pathname.startsWith("/maps/")) {
+                urlMaps = urlValidada.href;
+              }
+            } catch (_) {}
+          }
+
+          if (tieneCoordenadas && urlMaps) {
+            const coordenadas = document.createElement("small");
+            coordenadas.textContent = cliente.latitud + ", " + cliente.longitud;
+            coordenadas.style.color = "#64748b";
+            acciones.appendChild(coordenadas);
+
+            const ir = document.createElement("a");
+            ir.href = urlMaps;
+            ir.target = "_blank";
+            ir.rel = "noopener noreferrer";
+            ir.textContent = "IR";
+            ir.setAttribute("aria-label", "Abrir ubicación de " +
+              (cliente.nombre || "cliente") + " en Google Maps");
+            ir.style.display = "inline-block";
+            ir.style.padding = "5px 9px";
+            ir.style.borderRadius = "6px";
+            ir.style.background = "#475569";
+            ir.style.color = "#fff";
+            ir.style.fontWeight = "bold";
+            ir.style.fontSize = "13px";
+            ir.style.textDecoration = "none";
+            acciones.appendChild(ir);
+          } else {
+            const sinUbicacion = document.createElement("small");
+            sinUbicacion.textContent = "Sin ubicación";
+            sinUbicacion.style.color = "#b45309";
+            acciones.appendChild(sinUbicacion);
+          }
+
+          elemento.appendChild(acciones);
           lista.appendChild(elemento);
         });
         if (respuesta.clientes.length === 0) {
