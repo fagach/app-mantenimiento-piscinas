@@ -1141,6 +1141,7 @@
 
     if (!enlaceActualValido) return;
 
+    document.getElementById("selectorClientesAsignados").hidden = true;
     document.getElementById("cliente").value = clienteActual;
     ajustarAlturaCliente();
     document.getElementById("operador").value = operadorActual;
@@ -1415,7 +1416,7 @@ async function restaurarSesionGuardada() {
       throw new Error(resultado?.error || "La sesión ya no es válida.");
     }
     perfilSesion = resultado;
-    document.getElementById("selectorClientesAsignados").hidden = false;
+    document.getElementById("selectorClientesAsignados").hidden = hayParametrosVisita;
     actualizarAvisoInicioSesion();
     document.getElementById("btnCerrarSesion").hidden = false;
     document.getElementById("autorizacionFotos").hidden =
@@ -1674,7 +1675,7 @@ async function recibirCredencialGoogle(respuesta) {
     sessionTokenPWA = sesion.sessionToken;
     localStorage.setItem(CLAVE_SESION_PWA, sessionTokenPWA);
     perfilSesion = sesion;
-    document.getElementById("selectorClientesAsignados").hidden = false;
+    document.getElementById("selectorClientesAsignados").hidden = hayParametrosVisita;
     actualizarAvisoInicioSesion();
     idTokenGoogle = credencialGoogle;
     document.getElementById("btnCerrarSesion").hidden = false;
@@ -3670,6 +3671,8 @@ async function mostrarRegistros() {
   });
 
   campoClienteAsignado.addEventListener("change", () => {
+    // Un enlace personalizado tiene prioridad sobre el selector programado.
+    if (hayParametrosVisita) return;
     const indice = Number(campoClienteAsignado.value);
     const clienteSeleccionado = clientesAsignadosCargados[indice];
 
