@@ -4030,11 +4030,8 @@ window.addEventListener("online", () => {
 });
 
 window.addEventListener("offline", () => {
-  conexionDisponible = false;
-  actualizarEstadoConexion();
   actualizarAvisoInicioSesion();
   comprobarInternet();
-  iniciarComprobacionConexion();
 });
 
 document.addEventListener("visibilitychange", () => {
