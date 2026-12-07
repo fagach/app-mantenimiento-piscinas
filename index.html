@@ -955,6 +955,14 @@
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
   </p>
+  <section id="pruebaClientesAsignados" hidden>
+    <p class="note"><strong>Prueba temporal: clientes asignados</strong></p>
+    <button type="button" class="secondary" id="btnProbarClientesAsignados">
+      Consultar mis clientes asignados
+    </button>
+    <p id="estadoPruebaClientes" class="note" role="status" aria-live="polite"></p>
+    <ul id="listaPruebaClientes" class="note"></ul>
+  </section>
   <button type="button" class="secondary" id="btnCerrarSesion" hidden>
     Cerrar sesión
   </button>
@@ -1395,6 +1403,7 @@ async function restaurarSesionGuardada() {
       throw new Error(resultado?.error || "La sesión ya no es válida.");
     }
     perfilSesion = resultado;
+    document.getElementById("pruebaClientesAsignados").hidden = false;
     actualizarAvisoInicioSesion();
     document.getElementById("btnCerrarSesion").hidden = false;
     document.getElementById("autorizacionFotos").hidden =
@@ -1466,6 +1475,9 @@ async function cerrarSesionVoluntaria() {
   localStorage.removeItem(CLAVE_SESION_PWA);
   idTokenGoogle = null;
   perfilSesion = null;
+  document.getElementById("pruebaClientesAsignados").hidden = true;
+  document.getElementById("estadoPruebaClientes").textContent = "";
+  document.getElementById("listaPruebaClientes").replaceChildren();
   actualizarAvisoInicioSesion();
   document.getElementById("btnCerrarSesion").hidden = true;
   document.getElementById("autorizacionFotos").hidden = true;
@@ -1652,6 +1664,7 @@ async function recibirCredencialGoogle(respuesta) {
     sessionTokenPWA = sesion.sessionToken;
     localStorage.setItem(CLAVE_SESION_PWA, sessionTokenPWA);
     perfilSesion = sesion;
+    document.getElementById("pruebaClientesAsignados").hidden = false;
     actualizarAvisoInicioSesion();
     idTokenGoogle = credencialGoogle;
     document.getElementById("btnCerrarSesion").hidden = false;
@@ -3689,6 +3702,48 @@ iniciarHandshakePuente();
 if (!ventanaPuenteAutorizada) {
   intervaloHandshakePuente = setInterval(iniciarHandshakePuente, 1000);
 }
+
+document.getElementById("btnProbarClientesAsignados")
+  .addEventListener("click", async () => {
+    const boton = document.getElementById("btnProbarClientesAsignados");
+    const salida = document.getElementById("estadoPruebaClientes");
+    const lista = document.getElementById("listaPruebaClientes");
+
+    if (!sessionTokenPWA || !perfilSesion) {
+      salida.textContent = "Inicia sesión para realizar la consulta.";
+      return;
+    }
+
+    boton.disabled = true;
+    salida.textContent = "Consultando clientes asignados...";
+    lista.replaceChildren();
+
+    try {
+      const respuesta = await solicitarServidor({
+        accion: "listarClientesAsignados",
+        sessionToken: sessionTokenPWA
+      });
+      if (!respuesta || !respuesta.ok || !Array.isArray(respuesta.clientes)) {
+        throw new Error(respuesta?.error || "La respuesta del servidor no tiene el formato esperado.");
+      }
+
+      salida.textContent =
+        "Operador identificado: " + (respuesta.operador || "No informado") +
+        ". Clientes asignados: " + respuesta.cantidad + ".";
+      respuesta.clientes.forEach(cliente => {
+        const elemento = document.createElement("li");
+        elemento.textContent = cliente.nombre || "(Cliente sin nombre)";
+        lista.appendChild(elemento);
+      });
+      if (respuesta.clientes.length === 0) {
+        salida.textContent += " No se encontraron clientes asignados.";
+      }
+    } catch (error) {
+      salida.textContent = "La consulta no se pudo completar: " + error.message;
+    } finally {
+      boton.disabled = false;
+    }
+  });
 
 async function solicitarServidor(solicitud) {
   if (
