@@ -1255,45 +1255,40 @@ async function comprobarInternet() {
       ? "Internet: conectado"
       : "Internet: sin confirmar";
   }
+
+  return internetDisponible;
 }
 
 function iniciarComprobacionConexion() {
   if (intervaloComprobacionConexion !== null) return;
-  intervaloComprobacionConexion = setInterval(() => {
-    comprobarInternet();
-    comprobarConexionReal();
+  intervaloComprobacionConexion = setInterval(async () => {
+    // La prueba de Internet despierta la comprobación de Apps Script incluso
+    // cuando el navegador no dispara el evento "online" o navigator.onLine tarda.
+    await comprobarInternet();
+    if (internetDisponible || navigator.onLine || (db && sessionTokenPWA)) {
+      await comprobarConexionReal();
+      await intentarSincronizacionAutomatica();
+    }
   }, 5000);
 }
 
 async function comprobarConexionReal() {
-  if (comprobacionConexionEnCurso) return;
+  if (comprobacionConexionEnCurso) return false;
   comprobacionConexionEnCurso = true;
 
-
   try {
-    // navigator.onLine solo descarta la ausencia total de red.
-    // La confirmación real, cuando existe una sesión guardada, se hace
-    // consultando validarSesion en nuestro propio Apps Script.
-    // En iOS, navigator.onLine puede tardar en reflejar la reconexión.
-    // Si hay una sesión guardada, comprobamos la conexión real con Apps Script
-    // en lugar de descartar el intento basándonos únicamente en ese indicador.
-    if (!navigator.onLine && !(db && sessionTokenPWA)) {
-      throw new Error("El dispositivo indica que no hay conexión de red.");
+    // navigator.onLine puede tardar en reflejar la reconexión.
+    // Con una sesión guardada, intentamos Apps Script aunque indique offline.
+    if (!navigator.onLine && !(db && sessionTokenPWA) && !internetDisponible) {
+      throw new Error("Todavía no se ha confirmado el acceso a Internet.");
     }
 
     const conexionSeRecupero = !conexionDisponible;
     const debeRestaurarSesion =
       conexionSeRecupero || !ventanaPuenteAutorizada;
-    conexionDisponible = true;
-    actualizarEstadoConexion();
-
-    if (intervaloComprobacionConexion !== null) {
-      clearInterval(intervaloComprobacionConexion);
-      intervaloComprobacionConexion = null;
-    }
 
     if (debeRestaurarSesion) {
-      // Invalida el canal anterior y espera el nuevo handshake de Apps Script.
+      // Renueva el canal y espera el handshake antes de consultar el servidor.
       ventanaPuenteAutorizada = null;
       origenPuenteAutorizado = null;
       crearPromesaPuenteListo();
@@ -1301,9 +1296,9 @@ async function comprobarConexionReal() {
     }
 
     if (db && sessionTokenPWA) {
-      // Esta acción es de solo lectura: valida la sesión y el usuario autorizado.
-      // Una respuesta de sesión vencida también confirma que Apps Script respondió;
-      // restaurarSesionGuardada gestionará el aviso y solicitará nuevo acceso.
+      // No declarar conexión disponible hasta recibir respuesta de Apps Script.
+      // Una respuesta de sesión inválida también confirma que el servidor respondió;
+      // restaurarSesionGuardada gestionará después la reautenticación.
       const resultado = await solicitarServidor({
         accion: "validarSesion",
         sessionToken: sessionTokenPWA
@@ -1314,15 +1309,25 @@ async function comprobarConexionReal() {
       }
     }
 
+    conexionDisponible = true;
+    actualizarEstadoConexion();
+
+    if (intervaloComprobacionConexion !== null) {
+      clearInterval(intervaloComprobacionConexion);
+      intervaloComprobacionConexion = null;
+    }
+
     if (db && debeRestaurarSesion) {
       await restaurarSesionGuardada();
     }
 
+    return true;
   } catch (error) {
-    // Sin respuesta del puente/servidor, no se permite iniciar la sincronización.
+    // Mantener los reintentos activos hasta que Apps Script responda.
     conexionDisponible = false;
     actualizarEstadoConexion();
     iniciarComprobacionConexion();
+    return false;
   } finally {
     comprobacionConexionEnCurso = false;
   }
