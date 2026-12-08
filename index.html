@@ -2786,8 +2786,15 @@ function iniciarReintentosSincronizacion() {
     const puedeVerificarFecha =
       perfilActual === "supervisor" || perfilActual === "administrador";
     const estadoVerificacion = String(foto?.verificacionFechaFoto || "").trim();
+    const simboloVerificacion = estadoVerificacion === "COINCIDE"
+      ? " ✅"
+      : estadoVerificacion === "FECHA DIFERENTE"
+        ? " ❌"
+        : estadoVerificacion === "NO VERIFICABLE"
+          ? " · Fecha no verificable"
+          : "";
     const operadorConVerificacion = puedeVerificarFecha
-      ? operador + (estadoVerificacion === "COINCIDE" ? " ✅" : " ❌")
+      ? operador + simboloVerificacion
       : operador;
     return [
       [fecha, marca ? "(" + marca + ")" : ""].filter(Boolean).join(" "),
@@ -2820,8 +2827,76 @@ function iniciarReintentosSincronizacion() {
     const detalleFecha = document.createElement("p");
     detalleFecha.textContent = formatearFechaTipoFotoCollage(foto);
 
-    tarjeta.append(imagen, detalleFecha);
+    const botonCompartir = document.createElement("button");
+    botonCompartir.type = "button";
+    botonCompartir.className = "secondary";
+    botonCompartir.textContent = "Compartir miniatura";
+    botonCompartir.setAttribute("aria-label", "Compartir miniatura de " +
+      String(foto.cliente || "la visita"));
+    botonCompartir.addEventListener("click", async event => {
+      event.stopPropagation();
+      await compartirMiniaturaCollage(foto);
+    });
+
+    tarjeta.append(imagen, detalleFecha, botonCompartir);
     galeriaCollage.appendChild(tarjeta);
+  }
+
+  async function compartirMiniaturaCollage(foto) {
+    try {
+      const coincidencia = /^data:([^;,]+);base64,([A-Za-z0-9+/=]+)$/.exec(
+        String(foto && foto.dataUrl || "")
+      );
+      if (!coincidencia) {
+        throw new Error("La miniatura no tiene un formato válido.");
+      }
+
+      const mime = coincidencia[1] || "image/jpeg";
+      const binario = atob(coincidencia[2]);
+      const bytes = new Uint8Array(binario.length);
+      for (let i = 0; i < binario.length; i++) {
+        bytes[i] = binario.charCodeAt(i);
+      }
+      const archivo = new File(
+        [new Blob([bytes], { type: mime })],
+        "miniatura-" + String(foto.tipo || "foto").replace(/[^a-z0-9_-]/gi, "-") +
+          "-" + Date.now() + (mime === "image/png" ? ".png" : ".jpg"),
+        { type: mime }
+      );
+
+      const titulo = "Miniatura de " + String(foto.cliente || "visita");
+      const texto = [
+        titulo,
+        String(foto.tipo || ""),
+        String(foto.fecha || "")
+      ].filter(Boolean).join(" · ");
+
+      if (navigator.share &&
+          (!navigator.canShare || navigator.canShare({ files: [archivo] }))) {
+        await navigator.share({ files: [archivo], title: titulo, text: texto });
+        estadoCollage.textContent =
+          "Se compartió la miniatura. Puedes elegir WhatsApp en el menú de compartir.";
+        return;
+      }
+
+      // Alternativa: descargar exclusivamente el archivo de miniatura para compartirlo manualmente.
+      const url = URL.createObjectURL(archivo);
+      const enlace = document.createElement("a");
+      enlace.href = url;
+      enlace.download = archivo.name;
+      enlace.hidden = true;
+      document.body.appendChild(enlace);
+      enlace.click();
+      enlace.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      estadoCollage.textContent =
+        "Este navegador no permite compartir archivos directamente. Se descargó solo la miniatura para que puedas adjuntarla en WhatsApp.";
+    } catch (error) {
+      if (error && error.name === "AbortError") return;
+      console.warn("No se pudo compartir la miniatura:", error);
+      estadoCollage.textContent =
+        "No se pudo compartir esta miniatura: " + (error.message || String(error));
+    }
   }
 
   btnCerrarVisorCollage.addEventListener("click", cerrarVisorCollage);
