@@ -354,6 +354,14 @@
       object-fit: contain;
       background: #f1f5f9;
     }
+    .collage-detalle {
+      margin: 6px 0 0;
+      color: #475569;
+      font-size: 12px;
+      line-height: 1.3;
+      white-space: pre-line;
+      overflow-wrap: anywhere;
+    }
     .collage-verificacion {
       margin: 5px 0;
       text-align: center;
@@ -2828,6 +2836,18 @@ function iniciarReintentosSincronizacion() {
       }
     });
 
+    const fecha = String(foto?.fecha || "").trim();
+    const marca = obtenerMarcaTipoFotoCollage(foto);
+    const cliente = String(foto?.cliente || "").trim();
+    const operador = String(foto?.operador || "").trim();
+    const detalle = document.createElement("p");
+    detalle.className = "collage-detalle";
+    detalle.textContent = [
+      [fecha, marca ? "(" + marca + ")" : ""].filter(Boolean).join(" "),
+      cliente,
+      operador
+    ].filter(Boolean).join("\\n");
+
     const estadoVerificacion = String(
       foto?.verificacionFechaFoto || foto?.comparacionFechaFoto || ""
     ).trim().toUpperCase();
@@ -2846,14 +2866,14 @@ function iniciarReintentosSincronizacion() {
     const botonCompartir = document.createElement("button");
     botonCompartir.type = "button";
     botonCompartir.className = "secondary";
-    botonCompartir.textContent = "Compartir";
+    botonCompartir.textContent = "Compartir miniatura";
     botonCompartir.setAttribute("aria-label", "Compartir fotografía");
     botonCompartir.addEventListener("click", async event => {
       event.stopPropagation();
       await compartirMiniaturaCollage(foto);
     });
 
-    tarjeta.append(imagen, indicador, botonCompartir);
+    tarjeta.append(imagen, detalle, indicador, botonCompartir);
     galeriaCollage.appendChild(tarjeta);
   }
 
