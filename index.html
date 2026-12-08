@@ -363,11 +363,12 @@
       overflow-wrap: anywhere;
     }
     .collage-verificacion {
-      margin: 5px 0;
-      text-align: center;
-      font-size: 21px;
+      display: inline;
+      margin-left: 6px;
+      font-size: inherit;
       font-weight: 700;
-      line-height: 1;
+      line-height: inherit;
+      vertical-align: baseline;
     }
     .collage-verificacion.coincide {
       color: #15803d;
@@ -2842,17 +2843,23 @@ function iniciarReintentosSincronizacion() {
     const operador = String(foto?.operador || "").trim();
     const detalle = document.createElement("p");
     detalle.className = "collage-detalle";
-    detalle.textContent = [
+
+    const lineasDetalle = [
       [fecha, marca ? "(" + marca + ")" : ""].filter(Boolean).join(" "),
-      cliente,
-      operador
-    ].filter(Boolean).join("\n");
+      cliente
+    ].filter(Boolean);
+    lineasDetalle.forEach((linea, indice) => {
+      if (indice) detalle.appendChild(document.createElement("br"));
+      detalle.appendChild(document.createTextNode(linea));
+    });
+    if (lineasDetalle.length) detalle.appendChild(document.createElement("br"));
+    detalle.appendChild(document.createTextNode(operador));
 
     const estadoVerificacion = String(
       foto?.verificacionFechaFoto || foto?.comparacionFechaFoto || ""
     ).trim().toUpperCase();
     const coincide = estadoVerificacion === "COINCIDE";
-    const indicador = document.createElement("div");
+    const indicador = document.createElement("span");
     indicador.className = "collage-verificacion " +
       (coincide ? "coincide" : "no-coincide");
     indicador.textContent = coincide ? "✓" : "✕";
@@ -2873,7 +2880,7 @@ function iniciarReintentosSincronizacion() {
       await compartirMiniaturaCollage(foto);
     });
 
-    tarjeta.append(imagen, detalle, indicador, botonCompartir);
+    detalle.appendChild(indicador);\n    tarjeta.append(imagen, detalle, botonCompartir);
     galeriaCollage.appendChild(tarjeta);
   }
 
