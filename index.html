@@ -2785,13 +2785,15 @@ function iniciarReintentosSincronizacion() {
     const perfilActual = String(perfilSesion?.perfil || "").trim().toLowerCase();
     const puedeVerificarFecha =
       perfilActual === "supervisor" || perfilActual === "administrador";
-    const estadoVerificacion = String(foto?.verificacionFechaFoto || "").trim();
+    const estadoVerificacion = String(
+      foto?.verificacionFechaFoto || foto?.comparacionFechaFoto || ""
+    ).trim().toUpperCase();
     const simboloVerificacion = estadoVerificacion === "COINCIDE"
-      ? " ✅"
+      ? " · COINCIDE (✓)"
       : estadoVerificacion === "FECHA DIFERENTE"
-        ? " ❌"
+        ? " · FECHA DIFERENTE (X)"
         : estadoVerificacion === "NO VERIFICABLE"
-          ? " · Fecha no verificable"
+          ? " · NO VERIFICABLE (X)"
           : "";
     const operadorConVerificacion = puedeVerificarFecha
       ? operador + simboloVerificacion
