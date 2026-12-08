@@ -354,27 +354,12 @@
       object-fit: contain;
       background: #f1f5f9;
     }
-    .collage-detalle {
-      margin: 6px 0 0;
-      color: #475569;
-      font-size: 12px;
-      line-height: 1.3;
+    .collage-foto p {
+      margin: 5px 0 0;
+      font-size: 11px;
+      line-height: 1.35;
       white-space: pre-line;
       overflow-wrap: anywhere;
-    }
-    .collage-verificacion {
-      display: inline;
-      margin-left: 6px;
-      font-size: inherit;
-      font-weight: 700;
-      line-height: inherit;
-      vertical-align: baseline;
-    }
-    .collage-verificacion.coincide {
-      color: #15803d;
-    }
-    .collage-verificacion.no-coincide {
-      color: #dc2626;
     }
 
     /* Visor de fotografías del collage */
@@ -1441,7 +1426,6 @@ async function restaurarSesionGuardada() {
     perfilSesion = resultado;
     document.getElementById("btnCargarClientesAsignados").disabled = false;
     document.getElementById("selectorClientesAsignados").hidden = hayParametrosVisita;
-    await restaurarSnapshotClientesOnline();
     actualizarAvisoInicioSesion();
     document.getElementById("btnCerrarSesion").hidden = false;
     document.getElementById("autorizacionFotos").hidden =
@@ -1712,7 +1696,6 @@ async function recibirCredencialGoogle(respuesta) {
     localStorage.setItem(CLAVE_INICIO_SESION_PWA, String(Date.now() - 60000));
     perfilSesion = sesion;
     document.getElementById("selectorClientesAsignados").hidden = hayParametrosVisita;
-    await restaurarSnapshotClientesOnline();
     actualizarAvisoInicioSesion();
     idTokenGoogle = credencialGoogle;
     document.getElementById("btnCerrarSesion").hidden = false;
@@ -2800,14 +2783,9 @@ function iniciarReintentosSincronizacion() {
     const perfilActual = String(perfilSesion?.perfil || "").trim().toLowerCase();
     const puedeVerificarFecha =
       perfilActual === "supervisor" || perfilActual === "administrador";
-    const estadoVerificacion = String(
-      foto?.verificacionFechaFoto || foto?.comparacionFechaFoto || ""
-    ).trim().toUpperCase();
-    const simboloVerificacion = estadoVerificacion === "COINCIDE"
-      ? " · COINCIDE (✓)"
-      : " · NO COINCIDE (X)";
+    const estadoVerificacion = String(foto?.verificacionFechaFoto || "").trim();
     const operadorConVerificacion = puedeVerificarFecha
-      ? operador + simboloVerificacion
+      ? operador + (estadoVerificacion === "COINCIDE" ? " ✅" : " ❌")
       : operador;
     return [
       [fecha, marca ? "(" + marca + ")" : ""].filter(Boolean).join(" "),
@@ -2837,108 +2815,11 @@ function iniciarReintentosSincronizacion() {
       }
     });
 
-    const fecha = String(foto?.fecha || "").trim();
-    const marca = obtenerMarcaTipoFotoCollage(foto);
-    const cliente = String(foto?.cliente || "").trim();
-    const operador = String(foto?.operador || "").trim();
-    const detalle = document.createElement("p");
-    detalle.className = "collage-detalle";
+    const detalleFecha = document.createElement("p");
+    detalleFecha.textContent = formatearFechaTipoFotoCollage(foto);
 
-    const lineasDetalle = [
-      [fecha, marca ? "(" + marca + ")" : ""].filter(Boolean).join(" "),
-      cliente
-    ].filter(Boolean);
-    lineasDetalle.forEach((linea, indice) => {
-      if (indice) detalle.appendChild(document.createElement("br"));
-      detalle.appendChild(document.createTextNode(linea));
-    });
-    if (lineasDetalle.length) detalle.appendChild(document.createElement("br"));
-    detalle.appendChild(document.createTextNode(operador));
-
-    const estadoVerificacion = String(
-      foto?.verificacionFechaFoto || foto?.comparacionFechaFoto || ""
-    ).trim().toUpperCase();
-    const coincide = estadoVerificacion === "COINCIDE";
-    const indicador = document.createElement("span");
-    indicador.className = "collage-verificacion " +
-      (coincide ? "coincide" : "no-coincide");
-    indicador.textContent = coincide ? "✓" : "✕";
-    indicador.setAttribute(
-      "aria-label",
-      coincide ? "La fecha de la fotografía coincide" :
-        "La fecha de la fotografía no coincide o no es verificable"
-    );
-    indicador.setAttribute("role", "img");
-
-    const botonCompartir = document.createElement("button");
-    botonCompartir.type = "button";
-    botonCompartir.className = "secondary";
-    botonCompartir.textContent = "Compartir miniatura";
-    botonCompartir.setAttribute("aria-label", "Compartir fotografía");
-    botonCompartir.addEventListener("click", async event => {
-      event.stopPropagation();
-      await compartirMiniaturaCollage(foto);
-    });
-
-    detalle.appendChild(indicador);\n    tarjeta.append(imagen, detalle, botonCompartir);
+    tarjeta.append(imagen, detalleFecha);
     galeriaCollage.appendChild(tarjeta);
-  }
-
-  async function compartirMiniaturaCollage(foto) {
-    try {
-      const coincidencia = /^data:([^;,]+);base64,([A-Za-z0-9+/=]+)$/.exec(
-        String(foto && foto.dataUrl || "")
-      );
-      if (!coincidencia) {
-        throw new Error("La miniatura no tiene un formato válido.");
-      }
-
-      const mime = coincidencia[1] || "image/jpeg";
-      const binario = atob(coincidencia[2]);
-      const bytes = new Uint8Array(binario.length);
-      for (let i = 0; i < binario.length; i++) {
-        bytes[i] = binario.charCodeAt(i);
-      }
-      const archivo = new File(
-        [new Blob([bytes], { type: mime })],
-        "miniatura-" + String(foto.tipo || "foto").replace(/[^a-z0-9_-]/gi, "-") +
-          "-" + Date.now() + (mime === "image/png" ? ".png" : ".jpg"),
-        { type: mime }
-      );
-
-      const titulo = "Miniatura de " + String(foto.cliente || "visita");
-      const texto = [
-        titulo,
-        String(foto.tipo || ""),
-        String(foto.fecha || "")
-      ].filter(Boolean).join(" · ");
-
-      if (navigator.share &&
-          (!navigator.canShare || navigator.canShare({ files: [archivo] }))) {
-        await navigator.share({ files: [archivo], title: titulo, text: texto });
-        estadoCollage.textContent =
-          "Se compartió la miniatura. Puedes elegir WhatsApp en el menú de compartir.";
-        return;
-      }
-
-      // Alternativa: descargar exclusivamente el archivo de miniatura para compartirlo manualmente.
-      const url = URL.createObjectURL(archivo);
-      const enlace = document.createElement("a");
-      enlace.href = url;
-      enlace.download = archivo.name;
-      enlace.hidden = true;
-      document.body.appendChild(enlace);
-      enlace.click();
-      enlace.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
-      estadoCollage.textContent =
-        "Este navegador no permite compartir archivos directamente. Se descargó solo la miniatura para que puedas adjuntarla en WhatsApp.";
-    } catch (error) {
-      if (error && error.name === "AbortError") return;
-      console.warn("No se pudo compartir la miniatura:", error);
-      estadoCollage.textContent =
-        "No se pudo compartir esta miniatura: " + (error.message || String(error));
-    }
   }
 
   btnCerrarVisorCollage.addEventListener("click", cerrarVisorCollage);
@@ -3497,11 +3378,10 @@ async function mostrarRegistros() {
     botonCamara.addEventListener("click", () => campoCamara.click());
     botonGaleria.addEventListener("click", () => campo.click());
 
-    const actualizarSeleccion = (archivo, origen) => {
+    const actualizarSeleccion = archivo => {
       if (!archivo) return;
       archivoSeleccionado = archivo;
-      // Guardar en carrete solo se ofrece para una foto recién tomada con cámara.
-      botonGuardar.hidden = origen !== "camara";
+      botonGuardar.hidden = false;
       if (tipo === "mantenimiento") {
         fotoMantenimientoSeleccionada = archivo;
       } else {
@@ -3511,10 +3391,10 @@ async function mostrarRegistros() {
     };
 
     campo.addEventListener("change", () => {
-      actualizarSeleccion(campo.files && campo.files[0], "galeria");
+      actualizarSeleccion(campo.files && campo.files[0]);
     });
     campoCamara.addEventListener("change", () => {
-      actualizarSeleccion(campoCamara.files && campoCamara.files[0], "camara");
+      actualizarSeleccion(campoCamara.files && campoCamara.files[0]);
     });
   }
 
@@ -3800,55 +3680,10 @@ async function mostrarRegistros() {
        " · Clientes asignados: " + clientesAsignadosCargados.length + ".");
   }
 
-  // Recupera automáticamente la copia local cuando la sesión ya fue validada online.
-  // Si no existe una copia vigente, deja habilitada la carga desde el servidor.
-  async function restaurarSnapshotClientesOnline() {
-    if (hayParametrosVisita || !sessionTokenPWA) return false;
-
-    botonCargarClientesAsignados.disabled = false;
-    campoClienteAsignado.disabled = true;
-    enlaceIrClienteAsignado.hidden = true;
-
-    const inicio = Number(localStorage.getItem(CLAVE_INICIO_SESION_PWA) || 0);
-    const edad = Date.now() - inicio;
-    if (!inicio || edad < 0 || edad >= DURACION_SESION_PWA_MS) {
-      estadoClientesAsignados.textContent =
-        "No hay una lista local vigente. Pulsa «Cargar mis clientes» para consultarla.";
-      return false;
-    }
-
-    try {
-      const snapshot = await leerSnapshotClientes(sessionTokenPWA);
-      if (!snapshot || snapshot.sessionToken !== sessionTokenPWA ||
-          !Array.isArray(snapshot.clientes) ||
-          !String(snapshot.operador || "").trim() ||
-          !snapshot.perfil || !snapshot.correo) {
-        estadoClientesAsignados.textContent =
-          "No hay una lista guardada para esta sesión. Pulsa «Cargar mis clientes».";
-        return false;
-      }
-
-      mostrarListaClientesAsignados(
-        snapshot.clientes,
-        snapshot.operador,
-        "Lista recuperada de este dispositivo · " +
-        snapshot.clientes.length + " clientes."
-      );
-      return true;
-    } catch (error) {
-      estadoClientesAsignados.textContent =
-        "No se pudo leer la lista guardada. Puedes pulsar «Cargar mis clientes».";
-      console.warn("Error al recuperar la lista local de clientes:", error);
-      return false;
-    } finally {
-      botonCargarClientesAsignados.disabled = false;
-    }
-  }
-
   async function restaurarSelectorOffline() {
     if (hayParametrosVisita || !sessionTokenPWA) return;
     document.getElementById("selectorClientesAsignados").hidden = false;
-    botonCargarClientesAsignados.disabled = false;
+    botonCargarClientesAsignados.disabled = true;
     campoClienteAsignado.disabled = true;
     enlaceIrClienteAsignado.hidden = true;
     const inicio = Number(localStorage.getItem(CLAVE_INICIO_SESION_PWA) || 0);
@@ -3886,11 +3721,6 @@ async function mostrarRegistros() {
     if (!sessionTokenPWA || !perfilSesion) {
       estadoClientesAsignados.textContent =
         "Inicia sesión con tu cuenta autorizada para cargar tus clientes.";
-      return;
-    }
-    if (!conexionDisponible) {
-      estadoClientesAsignados.textContent =
-        "No hay conexión con el servidor. La lista guardada se recuperará automáticamente al validar la sesión; inténtalo cuando vuelva Internet.";
       return;
     }
 
