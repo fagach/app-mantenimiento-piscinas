@@ -1426,6 +1426,7 @@ async function restaurarSesionGuardada() {
     perfilSesion = resultado;
     document.getElementById("btnCargarClientesAsignados").disabled = false;
     document.getElementById("selectorClientesAsignados").hidden = hayParametrosVisita;
+    await restaurarSnapshotClientesOnline();
     actualizarAvisoInicioSesion();
     document.getElementById("btnCerrarSesion").hidden = false;
     document.getElementById("autorizacionFotos").hidden =
@@ -1696,6 +1697,7 @@ async function recibirCredencialGoogle(respuesta) {
     localStorage.setItem(CLAVE_INICIO_SESION_PWA, String(Date.now() - 60000));
     perfilSesion = sesion;
     document.getElementById("selectorClientesAsignados").hidden = hayParametrosVisita;
+    await restaurarSnapshotClientesOnline();
     actualizarAvisoInicioSesion();
     idTokenGoogle = credencialGoogle;
     document.getElementById("btnCerrarSesion").hidden = false;
@@ -3678,6 +3680,51 @@ async function mostrarRegistros() {
     estadoClientesAsignados.textContent = estadoTexto ||
       ("Operador: " + operadorClientesAsignados +
        " · Clientes asignados: " + clientesAsignadosCargados.length + ".");
+  }
+
+  // Recupera automáticamente la copia local cuando la sesión ya fue validada online.
+  // Si no existe una copia vigente, deja habilitada la carga desde el servidor.
+  async function restaurarSnapshotClientesOnline() {
+    if (hayParametrosVisita || !sessionTokenPWA) return false;
+
+    botonCargarClientesAsignados.disabled = false;
+    campoClienteAsignado.disabled = true;
+    enlaceIrClienteAsignado.hidden = true;
+
+    const inicio = Number(localStorage.getItem(CLAVE_INICIO_SESION_PWA) || 0);
+    const edad = Date.now() - inicio;
+    if (!inicio || edad < 0 || edad >= DURACION_SESION_PWA_MS) {
+      estadoClientesAsignados.textContent =
+        "No hay una lista local vigente. Pulsa «Cargar mis clientes» para consultarla.";
+      return false;
+    }
+
+    try {
+      const snapshot = await leerSnapshotClientes(sessionTokenPWA);
+      if (!snapshot || snapshot.sessionToken !== sessionTokenPWA ||
+          !Array.isArray(snapshot.clientes) ||
+          !String(snapshot.operador || "").trim() ||
+          !snapshot.perfil || !snapshot.correo) {
+        estadoClientesAsignados.textContent =
+          "No hay una lista guardada para esta sesión. Pulsa «Cargar mis clientes».";
+        return false;
+      }
+
+      mostrarListaClientesAsignados(
+        snapshot.clientes,
+        snapshot.operador,
+        "Lista recuperada de este dispositivo · " +
+        snapshot.clientes.length + " clientes."
+      );
+      return true;
+    } catch (error) {
+      estadoClientesAsignados.textContent =
+        "No se pudo leer la lista guardada. Puedes pulsar «Cargar mis clientes».";
+      console.warn("Error al recuperar la lista local de clientes:", error);
+      return false;
+    } finally {
+      botonCargarClientesAsignados.disabled = false;
+    }
   }
 
   async function restaurarSelectorOffline() {
