@@ -3380,10 +3380,11 @@ async function mostrarRegistros() {
     botonCamara.addEventListener("click", () => campoCamara.click());
     botonGaleria.addEventListener("click", () => campo.click());
 
-    const actualizarSeleccion = archivo => {
+    const actualizarSeleccion = (archivo, origen) => {
       if (!archivo) return;
       archivoSeleccionado = archivo;
-      botonGuardar.hidden = false;
+      // Guardar en carrete solo se ofrece para una foto recién tomada con cámara.
+      botonGuardar.hidden = origen !== "camara";
       if (tipo === "mantenimiento") {
         fotoMantenimientoSeleccionada = archivo;
       } else {
@@ -3393,10 +3394,10 @@ async function mostrarRegistros() {
     };
 
     campo.addEventListener("change", () => {
-      actualizarSeleccion(campo.files && campo.files[0]);
+      actualizarSeleccion(campo.files && campo.files[0], "galeria");
     });
     campoCamara.addEventListener("change", () => {
-      actualizarSeleccion(campoCamara.files && campoCamara.files[0]);
+      actualizarSeleccion(campoCamara.files && campoCamara.files[0], "camara");
     });
   }
 
