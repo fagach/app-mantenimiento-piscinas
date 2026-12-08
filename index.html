@@ -3806,7 +3806,7 @@ async function mostrarRegistros() {
   async function restaurarSelectorOffline() {
     if (hayParametrosVisita || !sessionTokenPWA) return;
     document.getElementById("selectorClientesAsignados").hidden = false;
-    botonCargarClientesAsignados.disabled = true;
+    botonCargarClientesAsignados.disabled = false;
     campoClienteAsignado.disabled = true;
     enlaceIrClienteAsignado.hidden = true;
     const inicio = Number(localStorage.getItem(CLAVE_INICIO_SESION_PWA) || 0);
@@ -3844,6 +3844,11 @@ async function mostrarRegistros() {
     if (!sessionTokenPWA || !perfilSesion) {
       estadoClientesAsignados.textContent =
         "Inicia sesión con tu cuenta autorizada para cargar tus clientes.";
+      return;
+    }
+    if (!conexionDisponible) {
+      estadoClientesAsignados.textContent =
+        "No hay conexión con el servidor. La lista guardada se recuperará automáticamente al validar la sesión; inténtalo cuando vuelva Internet.";
       return;
     }
 
