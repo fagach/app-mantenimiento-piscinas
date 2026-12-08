@@ -354,12 +354,18 @@
       object-fit: contain;
       background: #f1f5f9;
     }
-    .collage-foto p {
-      margin: 5px 0 0;
-      font-size: 11px;
-      line-height: 1.35;
-      white-space: pre-line;
-      overflow-wrap: anywhere;
+    .collage-verificacion {
+      margin: 5px 0;
+      text-align: center;
+      font-size: 21px;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .collage-verificacion.coincide {
+      color: #15803d;
+    }
+    .collage-verificacion.no-coincide {
+      color: #dc2626;
     }
 
     /* Visor de fotografías del collage */
@@ -2822,21 +2828,32 @@ function iniciarReintentosSincronizacion() {
       }
     });
 
-    const detalleFecha = document.createElement("p");
-    detalleFecha.textContent = formatearFechaTipoFotoCollage(foto);
+    const estadoVerificacion = String(
+      foto?.verificacionFechaFoto || foto?.comparacionFechaFoto || ""
+    ).trim().toUpperCase();
+    const coincide = estadoVerificacion === "COINCIDE";
+    const indicador = document.createElement("div");
+    indicador.className = "collage-verificacion " +
+      (coincide ? "coincide" : "no-coincide");
+    indicador.textContent = coincide ? "✓" : "✕";
+    indicador.setAttribute(
+      "aria-label",
+      coincide ? "La fecha de la fotografía coincide" :
+        "La fecha de la fotografía no coincide o no es verificable"
+    );
+    indicador.setAttribute("role", "img");
 
     const botonCompartir = document.createElement("button");
     botonCompartir.type = "button";
     botonCompartir.className = "secondary";
-    botonCompartir.textContent = "Compartir miniatura";
-    botonCompartir.setAttribute("aria-label", "Compartir miniatura de " +
-      String(foto.cliente || "la visita"));
+    botonCompartir.textContent = "Compartir";
+    botonCompartir.setAttribute("aria-label", "Compartir fotografía");
     botonCompartir.addEventListener("click", async event => {
       event.stopPropagation();
       await compartirMiniaturaCollage(foto);
     });
 
-    tarjeta.append(imagen, detalleFecha, botonCompartir);
+    tarjeta.append(imagen, indicador, botonCompartir);
     galeriaCollage.appendChild(tarjeta);
   }
 
