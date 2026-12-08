@@ -2846,7 +2846,7 @@ function iniciarReintentosSincronizacion() {
       [fecha, marca ? "(" + marca + ")" : ""].filter(Boolean).join(" "),
       cliente,
       operador
-    ].filter(Boolean).join("\\n");
+    ].filter(Boolean).join("\n");
 
     const estadoVerificacion = String(
       foto?.verificacionFechaFoto || foto?.comparacionFechaFoto || ""
