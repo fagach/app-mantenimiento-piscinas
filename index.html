@@ -2790,11 +2790,7 @@ function iniciarReintentosSincronizacion() {
     ).trim().toUpperCase();
     const simboloVerificacion = estadoVerificacion === "COINCIDE"
       ? " · COINCIDE (✓)"
-      : estadoVerificacion === "FECHA DIFERENTE"
-        ? " · FECHA DIFERENTE (X)"
-        : estadoVerificacion === "NO VERIFICABLE"
-          ? " · NO VERIFICABLE (X)"
-          : "";
+      : " · NO COINCIDE (X)";
     const operadorConVerificacion = puedeVerificarFecha
       ? operador + simboloVerificacion
       : operador;
