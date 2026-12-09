@@ -876,6 +876,18 @@
       cursor: not-allowed;
     }
 
+    /* Los botones de acción se ajustan al texto, en lugar de ocupar todo el panel. */
+    main button:not(.collage-compartir):not(.visor-collage-boton):not(.acciones-foto button) {
+      display: block;
+      width: fit-content;
+      max-width: 100%;
+      min-width: 0;
+      margin-left: auto;
+      margin-right: auto;
+      padding-left: 18px;
+      padding-right: 18px;
+    }
+
   </style>
 </head>
 <body>
