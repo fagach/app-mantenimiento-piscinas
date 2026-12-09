@@ -1903,18 +1903,276 @@ function inicializarGoogleIdentity() {
 }
 
 
-  // Lee la fecha original de captura de una fotografía JPEG (EXIF).
-  async function leerFechaEXIF(archivo) {
-    if (!archivo || !archivo.type || !archivo.type.includes("jpeg")) {
+  // Lee DateTimeOriginal desde el elemento Exif de una imagen HEIF/HEIC.
+  function leerFechaHEIF(buffer) {
+    try {
+      const datos = new DataView(buffer);
+      const longitud = datos.byteLength;
+
+      const leerNumero = (posicion, bytes) => {
+        if (![0, 1, 2, 4, 8].includes(bytes)) throw new Error("Tamaño HEIF no válido");
+        if (posicion < 0 || posicion + bytes > longitud) throw new Error("Lectura HEIF fuera de rango");
+        if (bytes === 0) return 0;
+        if (bytes === 1) return datos.getUint8(posicion);
+        if (bytes === 2) return datos.getUint16(posicion, false);
+        if (bytes === 4) return datos.getUint32(posicion, false);
+        const alto = datos.getUint32(posicion, false);
+        const bajo = datos.getUint32(posicion + 4, false);
+        if (alto > 0x1FFFFF) throw new Error("Desplazamiento HEIF demasiado grande");
+        return alto * 4294967296 + bajo;
+      };
+
+      const leerCajas = (inicio, fin) => {
+        const cajas = [];
+        let posicion = inicio;
+        while (posicion + 8 <= fin) {
+          let tamano = leerNumero(posicion, 4);
+          let cabecera = 8;
+          if (tamano === 1) {
+            tamano = leerNumero(posicion + 8, 8);
+            cabecera = 16;
+          } else if (tamano === 0) {
+            tamano = fin - posicion;
+          }
+          if (tamano < cabecera || posicion + tamano > fin) {
+            throw new Error("Caja HEIF no válida");
+          }
+          const tipo = String.fromCharCode(
+            datos.getUint8(posicion + 4),
+            datos.getUint8(posicion + 5),
+            datos.getUint8(posicion + 6),
+            datos.getUint8(posicion + 7)
+          );
+          cajas.push({
+            tipo,
+            inicio: posicion + cabecera,
+            fin: posicion + tamano
+          });
+          posicion += tamano;
+        }
+        return cajas;
+      };
+
+      const cajasPrincipales = leerCajas(0, longitud);
+      const meta = cajasPrincipales.find(caja => caja.tipo === "meta");
+      if (!meta || meta.inicio + 4 > meta.fin) return null;
+
+      const cajasMeta = leerCajas(meta.inicio + 4, meta.fin);
+      const iinf = cajasMeta.find(caja => caja.tipo === "iinf");
+      const iloc = cajasMeta.find(caja => caja.tipo === "iloc");
+      if (!iinf || !iloc) return null;
+
+      // Localiza el identificador del elemento cuyo tipo es Exif.
+      let posicion = iinf.inicio;
+      const versionIinf = datos.getUint8(posicion);
+      posicion += 4;
+      if (versionIinf !== 0 && versionIinf !== 1) return null;
+      const cantidadItems = leerNumero(posicion, versionIinf === 0 ? 2 : 4);
+      posicion += versionIinf === 0 ? 2 : 4;
+
+      let idExif = null;
+      for (let i = 0; i < cantidadItems; i++) {
+        if (posicion + 8 > iinf.fin) return null;
+        const tamano = leerNumero(posicion, 4);
+        const tipoCaja = String.fromCharCode(
+          datos.getUint8(posicion + 4),
+          datos.getUint8(posicion + 5),
+          datos.getUint8(posicion + 6),
+          datos.getUint8(posicion + 7)
+        );
+        if (tamano < 8 || posicion + tamano > iinf.fin) return null;
+
+        if (tipoCaja === "infe") {
+          let p = posicion + 8;
+          const versionInfe = datos.getUint8(p);
+          p += 4;
+          let idItem;
+          if (versionInfe === 2) {
+            idItem = leerNumero(p, 2);
+            p += 4;
+          } else if (versionInfe === 3) {
+            idItem = leerNumero(p, 4);
+            p += 6;
+          } else {
+            posicion += tamano;
+            continue;
+          }
+
+          const tipoItem = String.fromCharCode(
+            datos.getUint8(p),
+            datos.getUint8(p + 1),
+            datos.getUint8(p + 2),
+            datos.getUint8(p + 3)
+          );
+          if (tipoItem === "Exif") idExif = idItem;
+        }
+        posicion += tamano;
+      }
+      if (idExif === null) return null;
+
+      // Busca la ubicación exacta del elemento Exif en iloc.
+      posicion = iloc.inicio;
+      const versionIloc = datos.getUint8(posicion);
+      if (versionIloc !== 0 && versionIloc !== 1 && versionIloc !== 2) return null;
+      posicion += 4;
+
+      const tamanos = datos.getUint8(posicion++);
+      const bytesOffset = tamanos >> 4;
+      const bytesLongitud = tamanos & 15;
+      const tamanosBaseIndice = datos.getUint8(posicion++);
+      const bytesBase = tamanosBaseIndice >> 4;
+      const bytesIndice = (versionIloc === 1 || versionIloc === 2)
+        ? tamanosBaseIndice & 15
+        : 0;
+
+      const cantidadUbicaciones = leerNumero(
+        posicion,
+        versionIloc === 2 ? 4 : 2
+      );
+      posicion += versionIloc === 2 ? 4 : 2;
+
+      let ubicacionExif = null;
+      for (let i = 0; i < cantidadUbicaciones; i++) {
+        const idItem = leerNumero(posicion, versionIloc === 2 ? 4 : 2);
+        posicion += versionIloc === 2 ? 4 : 2;
+
+        let metodoConstruccion = 0;
+        if (versionIloc === 1 || versionIloc === 2) {
+          metodoConstruccion = leerNumero(posicion, 2) & 15;
+          posicion += 2;
+        }
+
+        const indiceReferencia = leerNumero(posicion, 2);
+        posicion += 2;
+        const desplazamientoBase = leerNumero(posicion, bytesBase);
+        posicion += bytesBase;
+        const cantidadExtensiones = leerNumero(posicion, 2);
+        posicion += 2;
+
+        const extensiones = [];
+        for (let j = 0; j < cantidadExtensiones; j++) {
+          if (bytesIndice) posicion += bytesIndice;
+          const desplazamiento = leerNumero(posicion, bytesOffset);
+          posicion += bytesOffset;
+          const longitudItem = leerNumero(posicion, bytesLongitud);
+          posicion += bytesLongitud;
+          extensiones.push({ desplazamiento, longitud: longitudItem });
+        }
+
+        if (idItem === idExif) {
+          ubicacionExif = {
+            metodoConstruccion,
+            indiceReferencia,
+            desplazamientoBase,
+            extensiones
+          };
+        }
+      }
+
+      if (
+        !ubicacionExif ||
+        ubicacionExif.indiceReferencia !== 0 ||
+        ubicacionExif.extensiones.length !== 1
+      ) return null;
+
+      const extension = ubicacionExif.extensiones[0];
+      let inicioItem = ubicacionExif.desplazamientoBase + extension.desplazamiento;
+
+      if (ubicacionExif.metodoConstruccion === 1) {
+        const idat = cajasMeta.find(caja => caja.tipo === "idat");
+        if (!idat) return null;
+        inicioItem += idat.inicio;
+      } else if (ubicacionExif.metodoConstruccion !== 0) {
+        return null;
+      }
+
+      if (
+        extension.longitud < 10 ||
+        inicioItem < 0 ||
+        inicioItem + extension.longitud > longitud
+      ) return null;
+
+      // El elemento Exif HEIF contiene: desplazamiento (4 bytes),
+      // "Exif\0\0" y, a continuación, el TIFF.
+      const item = new DataView(buffer, inicioItem, extension.longitud);
+      const desplazamientoTiff = item.getUint32(0, false);
+      const firmaExif = [0x45, 0x78, 0x69, 0x66, 0x00, 0x00];
+      for (let i = 0; i < firmaExif.length; i++) {
+        if (4 + i >= extension.longitud ||
+            item.getUint8(4 + i) !== firmaExif[i]) return null;
+      }
+
+      const inicioTiff = 4 + desplazamientoTiff;
+      if (inicioTiff + 8 > extension.longitud) return null;
+
+      const tiffBuffer = buffer.slice(
+        inicioItem + inicioTiff,
+        inicioItem + extension.longitud
+      );
+      const tiff = new DataView(tiffBuffer);
+      const largoTiff = tiff.byteLength;
+      const dentro = (p, n) => p >= 0 && p + n <= largoTiff;
+
+      const orden = tiff.getUint16(0, false);
+      const littleEndian = orden === 0x4949;
+      if (!littleEndian && orden !== 0x4D4D) return null;
+      if (tiff.getUint16(2, littleEndian) !== 42) return null;
+
+      const leerIFD = (desplazamiento) => {
+        if (!dentro(desplazamiento, 2)) return null;
+        const cantidad = tiff.getUint16(desplazamiento, littleEndian);
+        if (!dentro(desplazamiento + 2, cantidad * 12)) return null;
+        const etiquetas = {};
+        for (let i = 0; i < cantidad; i++) {
+          const entrada = desplazamiento + 2 + i * 12;
+          etiquetas[tiff.getUint16(entrada, littleEndian)] = entrada;
+        }
+        return etiquetas;
+      };
+
+      const ifd0 = leerIFD(tiff.getUint32(4, littleEndian));
+      if (!ifd0 || ifd0[0x8769] === undefined) return null;
+      const entradaExif = ifd0[0x8769];
+      const ifdExif = leerIFD(tiff.getUint32(entradaExif + 8, littleEndian));
+      if (!ifdExif || ifdExif[0x9003] === undefined) return null;
+
+      const entradaFecha = ifdExif[0x9003];
+      const tipoFecha = tiff.getUint16(entradaFecha + 2, littleEndian);
+      const cantidadFecha = tiff.getUint32(entradaFecha + 4, littleEndian);
+      if (tipoFecha !== 2 || cantidadFecha < 19) return null;
+
+      const desplazamientoFecha = cantidadFecha <= 4
+        ? entradaFecha + 8
+        : tiff.getUint32(entradaFecha + 8, littleEndian);
+      if (!dentro(desplazamientoFecha, cantidadFecha)) return null;
+
+      let fecha = "";
+      for (let i = 0; i < cantidadFecha - 1; i++) {
+        fecha += String.fromCharCode(tiff.getUint8(desplazamientoFecha + i));
+      }
+
+      return /^\d{4}:\d{2}:\d{2} \d{2}:\d{2}:\d{2}$/.test(fecha)
+        ? fecha
+        : null;
+    } catch (error) {
+      console.warn("No se pudo leer EXIF HEIF:", error);
       return null;
     }
+  }
+
+  // Lee la fecha original de captura JPEG o HEIF/HEIC (EXIF).
+  async function leerFechaEXIF(archivo) {
+    if (!archivo) return null;
 
     try {
       const buffer = await archivo.arrayBuffer();
       const datos = new DataView(buffer);
       const longitud = datos.byteLength;
 
-      if (datos.getUint16(0) !== 0xFFD8) return null;
+      if (longitud < 2) return null;
+      if (datos.getUint16(0) !== 0xFFD8) {
+        return leerFechaHEIF(buffer);
+      }
 
       let posicion = 2;
 
