@@ -834,6 +834,48 @@
       }
     }
 
+    /* Botones con relieve: volumen visible y respuesta al presionar. */
+    button:not(.collage-compartir) {
+      border: 1px solid rgba(255,255,255,.12);
+      box-shadow: 0 4px 0 #043e5c, 0 5px 9px rgba(15,23,42,.20);
+      transition: transform .08s ease, box-shadow .08s ease, filter .08s ease;
+    }
+
+    button.secondary,
+    .visor-collage-boton {
+      box-shadow: 0 4px 0 #334155, 0 5px 9px rgba(15,23,42,.18);
+    }
+
+    button.guardar-foto,
+    .acciones-foto .guardar-foto {
+      box-shadow: 0 3px 0 #075b55, 0 4px 7px rgba(15,23,42,.18);
+    }
+
+    .acciones-foto button[id^="tomarFoto"] {
+      box-shadow: 0 3px 0 #1d4ed8, 0 4px 7px rgba(15,23,42,.18);
+    }
+
+    .acciones-foto button[id^="elegirFoto"] {
+      box-shadow: 0 3px 0 #5b21b6, 0 4px 7px rgba(15,23,42,.18);
+    }
+
+    button:not(.collage-compartir):not(:disabled):active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #043e5c, 0 2px 4px rgba(15,23,42,.16);
+      filter: brightness(.96);
+    }
+
+    button.secondary:not(:disabled):active,
+    .visor-collage-boton:not(:disabled):active {
+      box-shadow: 0 1px 0 #334155, 0 2px 4px rgba(15,23,42,.16);
+    }
+
+    button:disabled {
+      box-shadow: none;
+      opacity: .58;
+      cursor: not-allowed;
+    }
+
   </style>
 </head>
 <body>
