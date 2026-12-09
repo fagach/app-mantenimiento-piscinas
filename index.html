@@ -1056,7 +1056,7 @@
       </svg>
     </a>
   </div>
-  <button type="button" class="secondary" id="btnConsultarVisitas">
+  <button type="button" class="secondary" id="btnConsultarVisitas" disabled>
     Consultar últimas 5 visitas
   </button>
   <section id="resultadoConsultaVisitas" class="resultado-consulta" hidden
@@ -1255,8 +1255,25 @@
     campoCliente.style.height = campoCliente.scrollHeight + "px";
   }
 
-  campoCliente.addEventListener("input", ajustarAlturaCliente);
+  const botonConsultarVisitas = document.getElementById("btnConsultarVisitas");
+  const contenedorConsultaVisitas = document.getElementById("resultadoConsultaVisitas");
+
+  function actualizarEstadoBotonConsulta() {
+    const hayCliente = Boolean(campoCliente.value.trim());
+    botonConsultarVisitas.disabled = !hayCliente;
+    if (!hayCliente && contenedorConsultaVisitas && !contenedorConsultaVisitas.hidden) {
+      contenedorConsultaVisitas.hidden = true;
+      contenedorConsultaVisitas.replaceChildren();
+      botonConsultarVisitas.textContent = "Consultar últimas 5 visitas";
+    }
+  }
+
+  campoCliente.addEventListener("input", () => {
+    ajustarAlturaCliente();
+    actualizarEstadoBotonConsulta();
+  });
   ajustarAlturaCliente();
+  actualizarEstadoBotonConsulta();
 
   // Recibe los mismos parámetros entry.* que genera el enlace de WhatsApp.
   const parametrosVisita = new URLSearchParams(window.location.search);
@@ -1290,6 +1307,7 @@
 
     document.getElementById("cliente").value = visitaDesdeEnlace.cliente;
     ajustarAlturaCliente();
+    actualizarEstadoBotonConsulta();
     document.getElementById("operador").value = visitaDesdeEnlace.operador;
     document.getElementById("tipo").value = visitaDesdeEnlace.tipo;
 
@@ -2670,7 +2688,7 @@ function inicializarGoogleIdentity() {
       contenedor.hidden = false;
       contenedor.textContent = "No se pudo realizar la consulta: " + (error.message || String(error));
     } finally {
-      boton.disabled = false;
+      boton.disabled = !campoCliente.value.trim();
       boton.textContent = contenedor.hidden
         ? "Consultar últimas 5 visitas"
         : "Cerrar consulta";
@@ -4360,6 +4378,7 @@ async function mostrarRegistros() {
 
     campoCliente.value = String(clienteSeleccionado.nombre).trim();
     ajustarAlturaCliente();
+    actualizarEstadoBotonConsulta();
     document.getElementById("operador").value = operadorClientesAsignados;
     document.getElementById("tipo").value = "Programada";
 
