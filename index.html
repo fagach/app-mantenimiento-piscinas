@@ -913,6 +913,50 @@
       color: #ffffff !important;
     }
 
+
+    /* Selector de cliente y navegación en una sola fila. */
+    .cliente-asignado-fila {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+      width: 100%;
+      margin-top: 7px;
+    }
+    .cliente-asignado-fila select {
+      flex: 1 1 auto;
+      min-width: 0;
+      width: 100%;
+      margin-top: 0;
+    }
+    .cliente-asignado-ir {
+      display: inline-flex;
+      flex: 0 0 46px;
+      align-items: center;
+      justify-content: center;
+      width: 46px;
+      min-width: 46px;
+      height: 46px;
+      margin: 0;
+      padding: 10px;
+      border-radius: 8px;
+      background: #087E8B;
+      color: #fff;
+      text-decoration: none;
+    }
+    .cliente-asignado-ir[hidden] {
+      display: none !important;
+    }
+    .cliente-asignado-ir svg {
+      display: block;
+      width: 25px;
+      height: 25px;
+      fill: currentColor;
+    }
+    .cliente-asignado-ir:focus-visible {
+      outline: 3px solid #0f766e;
+      outline-offset: 2px;
+    }
+
   </style>
 </head>
 <body>
@@ -983,12 +1027,19 @@
       Cargar mis clientes
     </button>
     <label for="clienteAsignado">Selecciona el cliente</label>
-    <select id="clienteAsignado" disabled>
-      <option value="" selected disabled>Carga primero tus clientes asignados</option>
-    </select>
+    <div class="cliente-asignado-fila">
+      <select id="clienteAsignado" disabled>
+        <option value="" selected disabled>Carga primero tus clientes asignados</option>
+      </select>
+      <a id="irClienteAsignado" class="cliente-asignado-ir" hidden
+         target="_blank" rel="noopener noreferrer"
+         aria-label="Abrir ubicación del cliente en Google Maps">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M12 2 4.5 21.5 12 17l7.5 4.5L12 2Z" />
+        </svg>
+      </a>
+    </div>
     <p class="note" id="estadoClientesAsignados" role="status" aria-live="polite"></p>
-    <a id="irClienteAsignado" hidden target="_blank" rel="noopener noreferrer"
-       style="display:inline-block;padding:5px 9px;border-radius:6px;background:#475569;color:#fff;font-weight:bold;font-size:13px;text-decoration:none;">IR</a>
   </section>
   <label for="cliente">Cliente</label>
   <textarea id="cliente" name="cliente" rows="1"
