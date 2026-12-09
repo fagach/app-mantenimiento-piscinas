@@ -914,45 +914,45 @@
     }
 
 
-    /* Selector de cliente y navegación en una sola fila. */
-    .cliente-asignado-fila {
+    /* Navegación junto al campo Cliente del formulario principal. */
+    .cliente-formulario-fila {
       display: flex;
       align-items: stretch;
-      gap: 8px;
+      gap: 7px;
       width: 100%;
-      margin-top: 7px;
+      margin-top: 4px;
     }
-    .cliente-asignado-fila select {
+    .cliente-formulario-fila #cliente {
       flex: 1 1 auto;
       min-width: 0;
       width: 100%;
       margin-top: 0;
     }
-    .cliente-asignado-ir {
+    .cliente-formulario-ir {
       display: inline-flex;
-      flex: 0 0 46px;
+      flex: 0 0 40px;
       align-items: center;
       justify-content: center;
-      width: 46px;
-      min-width: 46px;
-      height: 46px;
+      width: 40px;
+      min-width: 40px;
+      min-height: 38px;
       margin: 0;
-      padding: 10px;
-      border-radius: 8px;
+      padding: 7px;
+      border-radius: 7px;
       background: #087E8B;
       color: #fff;
       text-decoration: none;
     }
-    .cliente-asignado-ir[hidden] {
+    .cliente-formulario-ir[hidden] {
       display: none !important;
     }
-    .cliente-asignado-ir svg {
+    .cliente-formulario-ir svg {
       display: block;
-      width: 25px;
-      height: 25px;
+      width: 24px;
+      height: 24px;
       fill: currentColor;
     }
-    .cliente-asignado-ir:focus-visible {
+    .cliente-formulario-ir:focus-visible {
       outline: 3px solid #0f766e;
       outline-offset: 2px;
     }
@@ -1027,23 +1027,23 @@
       Cargar mis clientes
     </button>
     <label for="clienteAsignado">Selecciona el cliente</label>
-    <div class="cliente-asignado-fila">
-      <select id="clienteAsignado" disabled>
-        <option value="" selected disabled>Carga primero tus clientes asignados</option>
-      </select>
-      <a id="irClienteAsignado" class="cliente-asignado-ir" hidden
-         target="_blank" rel="noopener noreferrer"
-         aria-label="Abrir ubicación del cliente en Google Maps">
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M12 2 4.5 21.5 12 17l7.5 4.5L12 2Z" />
-        </svg>
-      </a>
-    </div>
+    <select id="clienteAsignado" disabled>
+      <option value="" selected disabled>Carga primero tus clientes asignados</option>
+    </select>
     <p class="note" id="estadoClientesAsignados" role="status" aria-live="polite"></p>
   </section>
   <label for="cliente">Cliente</label>
-  <textarea id="cliente" name="cliente" rows="1"
-            autocomplete="off" required></textarea>
+  <div class="cliente-formulario-fila">
+    <textarea id="cliente" name="cliente" rows="1"
+              autocomplete="off" required></textarea>
+    <a id="irClienteAsignado" class="cliente-formulario-ir" hidden
+       target="_blank" rel="noopener noreferrer"
+       aria-label="Abrir ubicación del cliente en Google Maps">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M12 2 4.5 21.5 12 17l7.5 4.5L12 2Z" />
+      </svg>
+    </a>
+  </div>
   <button type="button" class="secondary" id="btnConsultarVisitas">
     Consultar últimas 5 visitas
   </button>
