@@ -361,6 +361,47 @@
       white-space: pre-line;
       overflow-wrap: anywhere;
     }
+    .collage-pie-tarjeta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 25px;
+      margin-top: 3px;
+    }
+    .collage-pie-tarjeta p {
+      min-width: 0;
+      margin: 0;
+    }
+    .collage-compartir {
+      display: inline-flex;
+      flex: 0 0 auto;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 25px;
+      margin: 0 2px 0 0;
+      padding: 3px;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: #15803d;
+      cursor: pointer;
+    }
+    .collage-compartir svg {
+      display: block;
+      width: 17px;
+      height: 17px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .collage-compartir:focus-visible {
+      outline: 2px solid #15803d;
+      outline-offset: 2px;
+    }
 
     /* Visor de fotografías del collage */
     .collage-foto img {
@@ -2815,11 +2856,82 @@ function iniciarReintentosSincronizacion() {
       }
     });
 
-    const detalleFecha = document.createElement("p");
-    detalleFecha.textContent = formatearFechaTipoFotoCollage(foto);
+    const fecha = String(foto?.fecha || "").trim();
+    const marca = obtenerMarcaTipoFotoCollage(foto);
+    const cliente = String(foto?.cliente || "").trim();
+    const operador = String(foto?.operador || "").trim();
+    const perfilActual = String(perfilSesion?.perfil || "").trim().toLowerCase();
+    const puedeVerificarFecha =
+      perfilActual === "supervisor" || perfilActual === "administrador";
+    const estadoVerificacion = String(foto?.verificacionFechaFoto || "").trim();
+    const operadorConVerificacion = puedeVerificarFecha
+      ? operador + (estadoVerificacion === "COINCIDE" ? " ✅" : " ❌")
+      : operador;
 
-    tarjeta.append(imagen, detalleFecha);
+    const detalleFecha = document.createElement("p");
+    detalleFecha.textContent = [
+      [fecha, marca ? "(" + marca + ")" : ""].filter(Boolean).join(" "),
+      cliente
+    ].filter(Boolean).join("\n");
+
+    const detalleOperador = document.createElement("p");
+    detalleOperador.textContent = operadorConVerificacion;
+
+    const pie = document.createElement("div");
+    pie.className = "collage-pie-tarjeta";
+
+    const botonCompartir = document.createElement("button");
+    botonCompartir.type = "button";
+    botonCompartir.className = "collage-compartir";
+    botonCompartir.setAttribute("aria-label", "Compartir fotografía");
+    botonCompartir.title = "Compartir fotografía";
+    botonCompartir.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"></path></svg>';
+    botonCompartir.addEventListener("click", async event => {
+      event.stopPropagation();
+      await compartirMiniaturaCollage(foto);
+    });
+
+    pie.append(detalleOperador, botonCompartir);
+    tarjeta.append(imagen, detalleFecha, pie);
     galeriaCollage.appendChild(tarjeta);
+  }
+
+  async function compartirMiniaturaCollage(foto) {
+    try {
+      if (!navigator.share || typeof File === "undefined") {
+        throw new Error("Este navegador no permite compartir archivos desde la aplicación.");
+      }
+
+      const respuesta = await fetch(foto.dataUrl);
+      const blob = await respuesta.blob();
+      const mime = blob.type || "image/jpeg";
+      const extension = mime === "image/png" ? ".png" : ".jpg";
+      const tipo = String(foto.tipo || "foto").replace(/[^a-z0-9_-]/gi, "-");
+      const archivo = new File(
+        [blob],
+        "fotografia-" + tipo + extension,
+        { type: mime }
+      );
+
+      if (navigator.canShare && !navigator.canShare({ files: [archivo] })) {
+        throw new Error("Este dispositivo no admite compartir esta fotografía como archivo.");
+      }
+
+      const titulo = "Fotografía de " + String(foto.cliente || "visita");
+      const texto = [
+        titulo,
+        String(foto.tipo || ""),
+        String(foto.fecha || ""),
+        String(foto.operador || "")
+      ].filter(Boolean).join(" · ");
+
+      await navigator.share({ files: [archivo], title: titulo, text: texto });
+    } catch (error) {
+      if (error && error.name === "AbortError") return;
+      console.warn("No se pudo compartir la fotografía:", error);
+      estadoCollage.textContent =
+        "No se pudo abrir el menú de compartir: " + (error.message || String(error));
+    }
   }
 
   btnCerrarVisorCollage.addEventListener("click", cerrarVisorCollage);
