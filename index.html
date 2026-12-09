@@ -4,10 +4,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer-when-downgrade">
   <meta name="theme-color" content="#075985">
   <title>App Mantenimiento Piscinas</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     * { box-sizing: border-box; }
+
+    /* Evita que el gesto de arrastre hacia abajo recargue la PWA. */
+    html, body {
+      overscroll-behavior-y: none;
+    }
 
     body {
       margin: 0;
@@ -26,16 +33,59 @@
       box-shadow: 0 3px 12px #00000012;
     }
 
-    h1 {
-      margin-top: 0;
+    .encabezado-app {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 4px;
+    }
+
+    .encabezado-app h1 {
+      flex: 1 1 auto;
+      min-width: 0;
+      margin: 0;
       color: #075985;
       font-size: 24px;
+    }
+
+    .logo-empresa {
+      display: block;
+      flex: 0 0 auto;
+      width: 82px;
+      height: 82px;
+      object-fit: contain;
+    }
+
+    @media (max-width: 380px) {
+      .logo-empresa {
+        width: 68px;
+        height: 68px;
+      }
+
+      .encabezado-app h1 {
+        font-size: 21px;
+      }
     }
 
     label {
       display: block;
       margin-top: 16px;
       font-weight: bold;
+    }
+
+    label.checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    input[type="checkbox"] {
+      width: auto;
+      margin: 0;
+      padding: 0;
+      flex: 0 0 auto;
     }
 
     input, select, textarea, button {
@@ -48,17 +98,58 @@
     }
 
     input, select, textarea { background: #fff; }
+    input[readonly], select:disabled {
+      background: #f1f5f9;
+      color: #334155;
+      opacity: 1;
+      cursor: not-allowed;
+    }
 
     button {
       margin-top: 20px;
       border: 0;
-      background: #075985;
+      background: #087E8B;
       color: white;
       font-weight: bold;
       cursor: pointer;
     }
 
     button.secondary { background: #475569; }
+
+    /* Guardar Visita destaca en azul intenso cuando está habilitado. */
+    button[type="submit"]:not(:disabled) {
+      background: #1565C0;
+    }
+
+    .acciones-foto {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .acciones-foto button {
+      margin-top: 5px;
+      padding: 7px 6px;
+      font-size: 13px;
+      line-height: 1.2;
+      min-height: 36px;
+    }
+
+    .nombre-foto {
+      margin: 6px 0 0;
+      color: #475569;
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+
+    .guardar-foto {
+      margin-top: 7px;
+      background: #0f766e;
+    }
+
+    .guardar-foto[hidden] {
+      display: none;
+    }
 
     .note {
       font-size: 14px;
@@ -76,6 +167,100 @@
 
     .error.visible { display: block; }
 
+    .cantidad-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(112px, 42%);
+      align-items: center;
+      column-gap: 12px;
+      margin-top: 2px;
+    }
+
+    .cantidad-row.campo-acceso-row {
+      grid-template-columns: minmax(0, 1fr) minmax(112px, 55%);
+    }
+
+    .cantidad-row label {
+      margin: 0;
+    }
+
+    .cantidad-row input,
+    .cantidad-row select {
+      width: 100%;
+      min-width: 0;
+      margin: 0;
+      padding-top: 7px;
+      padding-bottom: 7px;
+    }
+
+    .cantidad-row .error {
+      grid-column: 1 / -1;
+    }
+
+    .resumen-estados {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      margin: 0;
+    }
+
+    #accesoGoogle > p.note:first-child {
+      margin: 0 0 2px;
+    }
+
+    #accesoGoogle #estadoUsuario {
+      margin: 2px 0 0;
+    }
+
+    #accesoGoogle #btnCerrarSesion {
+      margin-top: 2px;
+    }
+
+    .indicador {
+      display: inline-block;
+      margin: 0;
+      padding: 6px 8px;
+      border-radius: 7px;
+      font-size: 12px;
+      line-height: 1.25;
+      font-weight: bold;
+    }
+
+    .indicador-sesion {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    #avisoSesionCaducada {
+      margin: 5px 0 10px;
+      color: #b91c1c;
+      font-size: 12px;
+      line-height: 1.3;
+      font-weight: 700;
+      text-align: center;
+      animation: parpadeo-aviso-sesion 1.2s ease-in-out infinite;
+    }
+
+    #avisoSesionCaducada[hidden] {
+      display: none;
+    }
+
+    @keyframes parpadeo-aviso-sesion {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #avisoSesionCaducada {
+        animation: none;
+      }
+    }
+
+    .indicador-conexion {
+      background: #e0f2fe;
+      color: #075985;
+    }
+
     #estado {
       margin-top: 16px;
       padding: 12px;
@@ -88,107 +273,839 @@
       padding-left: 20px;
       overflow-wrap: anywhere;
     }
+
+    #lista .estado-pendiente {
+      color: #b91c1c;
+      font-weight: bold;
+    }
+
+    #cliente {
+      min-height: 44px;
+      overflow-y: hidden;
+      resize: none;
+      font-weight: bold;
+      color: #ffffff;
+      background-color: #0033cc;
+    }
+    .resultado-consulta {
+      margin-top: 12px;
+      padding: 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      background: #f8fafc;
+    }
+    .consulta-visita {
+      padding: 10px 0;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .consulta-visita:last-child { border-bottom: 0; }
+    .consulta-visita h3 {
+      margin: 0 0 8px;
+      color: #075985;
+      font-size: 16px;
+    }
+    .consulta-visita p { margin: 5px 0; }
+
+    .collage-panel {
+      margin: 14px 0 18px;
+      padding: 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      background: #f8fafc;
+    }
+    .collage-panel h2 {
+      margin: 0 0 8px;
+      color: #075985;
+      font-size: 20px;
+    }
+    .collage-filtros {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .collage-filtros label {
+      margin-top: 10px;
+      font-size: 14px;
+    }
+    .collage-filtros .filtro-operador {
+      grid-column: 1 / -1;
+    }
+    .collage-estado {
+      margin: 12px 0;
+      padding: 10px;
+      border-radius: 8px;
+      background: #e0f2fe;
+      color: #075985;
+      font-size: 14px;
+      overflow-wrap: anywhere;
+    }
+    .collage-galeria {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+      margin-top: 12px;
+    }
+    .collage-foto {
+      min-width: 0;
+      padding: 7px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+    }
+    .collage-foto img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: contain;
+      background: #f1f5f9;
+    }
+    .collage-foto p {
+      margin: 5px 0 0;
+      font-size: 11px;
+      line-height: 1.35;
+      white-space: pre-line;
+      overflow-wrap: anywhere;
+    }
+    .collage-pie-tarjeta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 25px;
+      margin-top: 3px;
+    }
+    .collage-pie-tarjeta p {
+      min-width: 0;
+      margin: 0;
+    }
+    .collage-compartir {
+      display: inline-flex;
+      flex: 0 0 auto;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 25px;
+      margin: 0 2px 0 0;
+      padding: 3px;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: #15803d;
+      cursor: pointer;
+    }
+    .collage-compartir svg {
+      display: block;
+      width: 17px;
+      height: 17px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .collage-compartir:focus-visible {
+      outline: 2px solid #15803d;
+      outline-offset: 2px;
+    }
+
+    /* Visor de fotografías del collage */
+    .collage-foto img {
+      cursor: zoom-in;
+    }
+    .collage-foto img:focus-visible {
+      outline: 3px solid #0284c7;
+      outline-offset: 2px;
+    }
+    .visor-collage {
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+      background: rgba(2, 6, 23, 0.97);
+      color: #fff;
+    }
+    .visor-collage[hidden] {
+      display: none;
+    }
+    .visor-collage-cabecera,
+    .visor-collage-pie {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+      max-width: 1100px;
+    }
+    .visor-collage-cabecera p,
+    .visor-collage-pie p {
+      margin: 0;
+      color: #fff;
+      font-size: 13px;
+      line-height: 1.4;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+    .visor-collage-boton {
+      flex: 0 0 auto;
+      width: auto;
+      min-width: 44px;
+      min-height: 44px;
+      margin: 0;
+      padding: 8px 13px;
+      border: 1px solid rgba(255,255,255,.35);
+      border-radius: 9px;
+      background: #334155;
+      color: #fff;
+      font-size: 18px;
+      line-height: 1;
+    }
+    .visor-collage-boton:disabled {
+      opacity: .35;
+      cursor: not-allowed;
+    }
+    .visor-collage-viewport {
+      display: flex;
+      flex: 1 1 auto;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 0;
+      max-width: 1100px;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .visor-collage-imagen {
+      display: block;
+      flex: 0 0 auto;
+      width: auto;
+      height: auto;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      transform: translate3d(0, 0, 0) scale(1);
+      transform-origin: center center;
+      will-change: transform;
+      pointer-events: none;
+      -webkit-user-drag: none;
+    }
+    .visor-collage-pie {
+      justify-content: center;
+    }
+    .visor-collage-pie p {
+      max-width: 850px;
+      white-space: pre-line;
+    }
+    .visor-collage-estado-original {
+      margin: 0;
+      min-height: 1em;
+      color: #fff;
+      font-size: 12px;
+      line-height: 1.35;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+    @media (max-width: 480px) {
+      .visor-collage {
+        gap: 7px;
+        padding-left: 8px;
+        padding-right: 8px;
+      }
+      .visor-collage-boton {
+        min-width: 42px;
+        min-height: 42px;
+        padding: 7px 10px;
+      }
+      .visor-collage-cabecera p,
+      .visor-collage-pie p {
+        font-size: 12px;
+      }
+    }
+    .collage-descargas a {
+      display: block;
+      margin: 9px 0;
+      padding: 10px;
+      border-radius: 8px;
+      background: #e0f2fe;
+      color: #075985;
+      font-weight: bold;
+      overflow-wrap: anywhere;
+    }
+    .modo-collage #formulario,
+    .modo-collage #estado,
+    .modo-collage .titulo-visitas,
+    .modo-collage .nota-registros,
+    .modo-collage #lista,
+    .modo-collage #exportar,
+    .modo-collage #accesoGoogle,
+    .modo-collage #autorizacionFotos {
+      display: none !important;
+    }
+    @media (max-width: 380px) {
+      .collage-filtros { grid-template-columns: 1fr; }
+      .collage-filtros .filtro-operador { grid-column: auto; }
+    }
+  
+    /* Compactación general de la PWA: prioriza el espacio vertical en móvil. */
+    body {
+      padding: 8px;
+    }
+
+    main {
+      padding: 12px;
+      border-radius: 10px;
+    }
+
+    .encabezado-app {
+      gap: 8px;
+      margin-bottom: 2px;
+    }
+
+    .encabezado-app h1 {
+      font-size: 20px;
+      line-height: 1.15;
+    }
+
+    .logo-empresa {
+      width: 56px;
+      height: 56px;
+    }
+
+    label {
+      margin-top: 8px;
+      font-size: 14px;
+      line-height: 1.2;
+    }
+
+    input, select, textarea, button {
+      margin-top: 4px;
+      padding: 8px;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+
+    button {
+      min-height: 38px;
+      margin-top: 10px;
+      padding: 8px 10px;
+      line-height: 1.2;
+    }
+
+    label.checkbox-label {
+      display: inline-flex;
+      width: calc(50% - 3px);
+      min-height: 30px;
+      margin: 4px 0 0;
+      gap: 6px;
+      vertical-align: top;
+      font-size: 13px;
+      line-height: 1.15;
+    }
+
+    input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      margin: 0;
+    }
+
+    .cantidad-row {
+      column-gap: 8px;
+      margin-top: 3px;
+    }
+
+    .cantidad-row label {
+      font-size: 13px;
+    }
+
+    .cantidad-row input,
+    .cantidad-row select {
+      padding-top: 6px;
+      padding-bottom: 6px;
+    }
+
+    #cliente {
+      min-height: 38px;
+    }
+
+    #formulario > label[for="novedades"] {
+      margin-top: 9px;
+    }
+
+    #novedades {
+      min-height: 58px;
+      padding: 7px;
+    }
+
+    .fila-foto {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 9px;
+    }
+
+    .fila-foto label {
+      flex: 1 1 auto;
+      min-width: 0;
+      margin: 0;
+    }
+
+    .acciones-foto {
+      display: flex;
+      flex: 0 0 auto;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .acciones-foto button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      min-width: 30px;
+      min-height: 30px;
+      height: 30px;
+      margin: 0;
+      padding: 5px;
+      border-radius: 6px;
+      font-size: 0;
+      line-height: 1;
+    }
+
+    .acciones-foto button svg {
+      display: block;
+      width: 17px;
+      height: 17px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .acciones-foto button[id^="tomarFoto"] {
+      color: #ffffff;
+      background: #2563eb;
+    }
+
+    .acciones-foto button[id^="elegirFoto"] {
+      color: #ffffff;
+      background: #7c3aed;
+    }
+
+    .acciones-foto .guardar-foto {
+      margin: 0;
+      color: #ffffff;
+      background: #0f766e;
+    }
+
+    .nombre-foto {
+      margin-top: 3px;
+      font-size: 11px;
+      line-height: 1.2;
+    }
+
+    .guardar-foto {
+      min-height: 34px;
+      margin-top: 4px;
+    }
+
+    #estado {
+      margin-top: 9px;
+      padding: 8px;
+      font-size: 13px;
+      line-height: 1.3;
+    }
+
+    .titulo-visitas {
+      margin: 10px 0 3px;
+      font-size: 18px;
+    }
+
+    .note {
+      margin: 4px 0;
+      font-size: 12px;
+      line-height: 1.3;
+    }
+
+    #lista {
+      margin: 6px 0;
+      padding-left: 18px;
+      font-size: 12px;
+      line-height: 1.3;
+    }
+
+    #exportar,
+    #btnConsultarVisitas {
+      min-height: 36px;
+      margin-top: 7px;
+      font-size: 13px;
+    }
+
+    .resultado-consulta {
+      margin-top: 7px;
+      padding: 8px;
+    }
+
+    .consulta-visita {
+      padding: 7px 0;
+    }
+
+    .consulta-visita h3 {
+      margin-bottom: 4px;
+      font-size: 14px;
+    }
+
+    .consulta-visita p {
+      margin: 3px 0;
+      font-size: 12px;
+      line-height: 1.25;
+    }
+
+    .resumen-estados {
+      gap: 4px;
+    }
+
+    .indicador {
+      padding: 4px 6px;
+      font-size: 11px;
+    }
+
+    #accesoGoogle .note {
+      margin: 3px 0;
+    }
+
+    #accesoGoogle button {
+      min-height: 34px;
+      margin-top: 5px;
+    }
+
+    .collage-panel {
+      margin: 8px 0 10px;
+      padding: 9px;
+    }
+
+    .collage-panel h2 {
+      margin-bottom: 5px;
+      font-size: 17px;
+    }
+
+    .collage-filtros {
+      gap: 6px;
+    }
+
+    .collage-filtros label {
+      margin-top: 5px;
+      font-size: 12px;
+    }
+
+    .collage-estado {
+      margin: 7px 0;
+      padding: 7px;
+      font-size: 12px;
+    }
+
+    .collage-galeria {
+      gap: 6px;
+      margin-top: 7px;
+    }
+
+    @media (max-width: 380px) {
+      body {
+        padding: 5px;
+      }
+
+      main {
+        padding: 9px;
+      }
+
+      .encabezado-app h1 {
+        font-size: 18px;
+      }
+
+      .logo-empresa {
+        width: 48px;
+        height: 48px;
+      }
+
+      label.checkbox-label {
+        font-size: 12px;
+      }
+    }
+
+    /* Botones con relieve: volumen visible y respuesta al presionar. */
+    button:not(.collage-compartir) {
+      border: 1px solid rgba(255,255,255,.12);
+      box-shadow: 0 4px 0 #05545d, 0 5px 9px rgba(15,23,42,.20);
+      transition: transform .08s ease, box-shadow .08s ease, filter .08s ease;
+    }
+
+    button.secondary,
+    .visor-collage-boton {
+      box-shadow: 0 4px 0 #334155, 0 5px 9px rgba(15,23,42,.18);
+    }
+
+    button[type="submit"]:not(:disabled) {
+      box-shadow: 0 4px 0 #0D47A1, 0 5px 9px rgba(15,23,42,.20);
+    }
+
+    button.guardar-foto,
+    .acciones-foto .guardar-foto {
+      box-shadow: 0 3px 0 #075b55, 0 4px 7px rgba(15,23,42,.18);
+    }
+
+    .acciones-foto button[id^="tomarFoto"] {
+      box-shadow: 0 3px 0 #1d4ed8, 0 4px 7px rgba(15,23,42,.18);
+    }
+
+    .acciones-foto button[id^="elegirFoto"] {
+      box-shadow: 0 3px 0 #5b21b6, 0 4px 7px rgba(15,23,42,.18);
+    }
+
+    button:not(.collage-compartir):not(:disabled):active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #05545d, 0 2px 4px rgba(15,23,42,.16);
+      filter: brightness(.96);
+    }
+
+    button.secondary:not(:disabled):active,
+    .visor-collage-boton:not(:disabled):active {
+      box-shadow: 0 1px 0 #334155, 0 2px 4px rgba(15,23,42,.16);
+    }
+
+    button[type="submit"]:not(:disabled):active {
+      box-shadow: 0 1px 0 #0D47A1, 0 2px 4px rgba(15,23,42,.16);
+    }
+
+    button:disabled {
+      box-shadow: none;
+      opacity: .58;
+      cursor: not-allowed;
+    }
+
+    /* Los botones de acción se ajustan al texto, en lugar de ocupar todo el panel. */
+    main button:not(.collage-compartir):not(.visor-collage-boton):not(.acciones-foto button) {
+      display: block;
+      width: fit-content;
+      max-width: 100%;
+      min-width: 0;
+      margin-left: auto;
+      margin-right: auto;
+      padding-left: 18px;
+      padding-right: 18px;
+    }
+
   </style>
 </head>
 <body>
 <main>
-  <h1>Mantenimiento de Piscinas</h1>
-
-  <p class="note">
-    Prototipo de prueba. Los registros se guardan en este navegador.
-    Todavía no se envían a Google Sheets.
+  <div class="encabezado-app">
+    <h1>Mantenimiento de Piscinas</h1>
+    <img class="logo-empresa" src="assets/logo-aqua-builders.svg"
+         alt="aqua.builders — tailor-made pools">
+  </div>
+  <p id="avisoSesionCaducada" role="alert" aria-live="assertive" hidden>
+    INICIE SESIÓN PARA SINCRONIZAR
   </p>
+  <section id="seccionCollage" class="collage-panel" hidden>
+    <h2>Fotografías y collage</h2>
+    <p class="note">Busca las fotografías por fecha de visita y operador. Se incluirán las fotos de mantenimiento y novedades.</p>
+    <div class="collage-filtros">
+      <div>
+        <label for="collageFechaDesde">Fecha desde</label>
+        <input type="date" id="collageFechaDesde">
+      </div>
+      <div>
+        <label for="collageFechaHasta">Fecha hasta</label>
+        <input type="date" id="collageFechaHasta">
+      </div>
+      <div class="filtro-operador">
+        <label for="collageOperador">Operador</label>
+        <select id="collageOperador">
+          <option value="">Todos</option>
+        </select>
+      </div>
+    </div>
+    <button type="button" id="btnBuscarFotos">Buscar fotografías</button>
+    <p id="estadoCollage" class="collage-estado" role="status" aria-live="polite">Selecciona el periodo y el operador.</p>
+    <div id="galeriaCollage" class="collage-galeria"></div>
+    <button type="button" id="btnGenerarCollage" hidden>Generar collage</button>
+    <div id="descargasCollage" class="collage-descargas"></div>
 
-  
+    <div id="visorCollage" class="visor-collage" role="dialog"
+         aria-modal="true" aria-label="Visor de fotografías" hidden>
+      <div class="visor-collage-cabecera">
+        <button type="button" class="visor-collage-boton"
+                id="btnCerrarVisorCollage" aria-label="Cerrar visor">×</button>
+        <p id="visorCollageContador" aria-live="polite"></p>
+        <span aria-hidden="true" style="width:44px"></span>
+      </div>
+      <div id="visorCollageViewport" class="visor-collage-viewport"
+           tabindex="0" aria-label="Fotografía ampliable">
+        <img id="visorCollageImagen" class="visor-collage-imagen" alt=""
+             draggable="false">
+      </div>
+      <p id="visorCollageEstadoOriginal" class="visor-collage-estado-original"
+         role="status" aria-live="polite"></p>
+      <div class="visor-collage-pie">
+        <button type="button" class="visor-collage-boton"
+                id="btnFotoAnteriorCollage" aria-label="Fotografía anterior">‹</button>
+        <p id="visorCollageDetalle"></p>
+        <button type="button" class="visor-collage-boton"
+                id="btnFotoSiguienteCollage" aria-label="Fotografía siguiente">›</button>
+      </div>
+    </div>
+
+    <button type="button" class="secondary" id="btnVolverMantenimiento">Volver al mantenimiento</button>
+  </section>
 <form id="formulario">
+  <section id="selectorClientesAsignados" hidden>
+    <p class="note"><strong>Visitas programadas</strong></p>
+    <button type="button" class="secondary" id="btnCargarClientesAsignados">
+      Cargar mis clientes
+    </button>
+    <label for="clienteAsignado">Selecciona el cliente</label>
+    <select id="clienteAsignado" disabled>
+      <option value="" selected disabled>Carga primero tus clientes asignados</option>
+    </select>
+    <p class="note" id="estadoClientesAsignados" role="status" aria-live="polite"></p>
+    <a id="irClienteAsignado" hidden target="_blank" rel="noopener noreferrer"
+       style="display:inline-block;padding:5px 9px;border-radius:6px;background:#475569;color:#fff;font-weight:bold;font-size:13px;text-decoration:none;">IR</a>
+  </section>
   <label for="cliente">Cliente</label>
-  <input id="cliente" name="cliente" type="text"
-         autocomplete="off" required>
+  <textarea id="cliente" name="cliente" rows="1"
+            autocomplete="off" required></textarea>
+  <button type="button" class="secondary" id="btnConsultarVisitas">
+    Consultar últimas 5 visitas
+  </button>
+  <section id="resultadoConsultaVisitas" class="resultado-consulta" hidden
+           aria-live="polite"></section>
 
-  <label for="operador">Operador</label>
-  <input id="operador" name="operador" type="text"
-         autocomplete="off" required>
+  <div class="cantidad-row campo-acceso-row">
+    <label for="operador">Operador</label>
+    <input id="operador" name="operador" type="text"
+           autocomplete="off" required>
+  </div>
 
-  <label for="tipo">Tipo de visita</label>
-  <select id="tipo" name="tipo" required>
-    <option value="Programada">Programada</option>
-    <option value="No programada">No programada</option>
-  </select>
+  <div class="cantidad-row campo-acceso-row">
+    <label for="tipo">Tipo de visita</label>
+    <select id="tipo" name="tipo" required>
+      <option value="" selected disabled>Selecciona el tipo de visita</option>
+      <option value="Programada">Programada</option>
+      <option value="No programada">No programada</option>
+    </select>
+  </div>
 
-  <label>
+  <label class="checkbox-label">
     <input type="checkbox" id="aspirada" name="aspirada">
     Aspirada
   </label>
 
-  <label>
+  <label class="checkbox-label">
     <input type="checkbox" id="cepillada" name="cepillada">
     Cepillada
   </label>
 
-  <label>
+  <label class="checkbox-label">
     <input type="checkbox" id="limpiezaBordes" name="limpiezaBordes">
     Limpieza de Bordes
   </label>
 
-  <label for="cloro">Cloro (Lbs)</label>
-  <input class="cantidad" id="cloro" name="cloro"
-         type="text" inputmode="decimal" placeholder="Ej.: 1,5">
-  <div class="error" id="error-cloro" aria-live="polite"></div>
-
-  <label for="pastilla">Pastilla (Unid)</label>
-  <input class="cantidad" id="pastilla" name="pastilla"
-         type="text" inputmode="decimal" placeholder="Ej.: 1">
-  <div class="error" id="error-pastilla" aria-live="polite"></div>
-
-  <label for="floculante">Floculante (Lts)</label>
-  <input class="cantidad" id="floculante" name="floculante"
-         type="text" inputmode="decimal" placeholder="Ej.: 0,5">
-  <div class="error" id="error-floculante" aria-live="polite"></div>
-
-  <label for="sal">Sal (Kgs)</label>
-  <input class="cantidad" id="sal" name="sal"
-         type="text" inputmode="decimal" placeholder="Ej.: 2,5">
-  <div class="error" id="error-sal" aria-live="polite"></div>
-
-  <label>
+  <label class="checkbox-label">
     <input type="checkbox" id="limpiezaFiltro" name="limpiezaFiltro">
     Limpieza Filtro
   </label>
 
-  <label>
+  <label class="checkbox-label">
     <input type="checkbox" id="limpiezaCuba" name="limpiezaCuba">
     Limpieza Cuba
   </label>
 
-  <label>
+  <label class="checkbox-label">
     <input type="checkbox" id="limpiezaImpulsor" name="limpiezaImpulsor">
     Limpieza Impulsor
   </label>
 
-  <label>
+  <label class="checkbox-label">
     <input type="checkbox" id="bombaMantenimiento" name="bombaMantenimiento">
-    Bomba en Mantenimiento
+    Bajada de Nivel
   </label>
+
+  <div class="cantidad-row">
+    <label for="cloro">Cloro (Lbs)</label>
+    <input class="cantidad" id="cloro" name="cloro"
+           type="text" inputmode="decimal" placeholder="Ej.: 1,5">
+    <div class="error" id="error-cloro" aria-live="polite"></div>
+  </div>
+
+  <div class="cantidad-row">
+    <label for="pastilla">Pastilla (Unid)</label>
+    <input class="cantidad" id="pastilla" name="pastilla"
+           type="text" inputmode="decimal" placeholder="Ej.: 1">
+    <div class="error" id="error-pastilla" aria-live="polite"></div>
+  </div>
+
+  <div class="cantidad-row">
+    <label for="floculante">Floculante (Lts)</label>
+    <input class="cantidad" id="floculante" name="floculante"
+           type="text" inputmode="decimal" placeholder="Ej.: 0,5">
+    <div class="error" id="error-floculante" aria-live="polite"></div>
+  </div>
+
+  <div class="cantidad-row">
+    <label for="sal">Sal (Kgs)</label>
+    <input class="cantidad" id="sal" name="sal"
+           type="text" inputmode="decimal" placeholder="Ej.: 2,5">
+    <div class="error" id="error-sal" aria-live="polite"></div>
+  </div>
+
+
 
   <label for="novedades">Observaciones</label>
   <textarea id="novedades" name="novedades" rows="3"></textarea>
 
-  <label for="fotoMantenimiento">Foto Mantenimiento (obligatoria)</label>
+  <div class="fila-foto">
+    <label>Foto Mantenimiento (obligatoria)</label>
+    <div class="acciones-foto">
+      <button type="button" class="secondary" id="tomarFotoMantenimiento" aria-label="Tomar foto con cámara" title="Tomar foto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h-4l-2 3H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+      <button type="button" class="secondary" id="elegirFotoMantenimiento" aria-label="Elegir foto de galería" title="Elegir de galería"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg></button>
+      <button type="button" class="guardar-foto" id="guardarFotoMantenimiento" aria-label="Guardar en carrete" title="Guardar en carrete" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 18v3h14v-3"/></svg></button>
+    </div>
+  </div>
   <input id="fotoMantenimiento" name="fotoMantenimiento"
-         type="file" accept="image/*" capture="environment" required>
+         type="file" accept="image/*" hidden>
+  <input id="fotoMantenimientoCamara" type="file"
+         accept="image/*" capture="environment" hidden>
+  <p class="nombre-foto" id="nombreFotoMantenimiento" aria-live="polite">No se ha seleccionado ninguna foto.</p>
 
-  <label for="fotoNovedades">Foto Novedades (opcional)</label>
+  <div class="fila-foto">
+    <label>Foto Novedades (opcional)</label>
+    <div class="acciones-foto">
+      <button type="button" class="secondary" id="tomarFotoNovedades" aria-label="Tomar foto con cámara" title="Tomar foto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h-4l-2 3H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+      <button type="button" class="secondary" id="elegirFotoNovedades" aria-label="Elegir foto de galería" title="Elegir de galería"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg></button>
+      <button type="button" class="guardar-foto" id="guardarFotoNovedades" aria-label="Guardar en carrete" title="Guardar en carrete" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 18v3h14v-3"/></svg></button>
+    </div>
+  </div>
   <input id="fotoNovedades" name="fotoNovedades"
-         type="file" accept="image/*" capture="environment">
+         type="file" accept="image/*" hidden>
+  <input id="fotoNovedadesCamara" type="file"
+         accept="image/*" capture="environment" hidden>
+  <p class="nombre-foto" id="nombreFotoNovedades" aria-live="polite">No se ha seleccionado ninguna foto.</p>
 
-  <button type="submit">Guardar visita en este dispositivo</button>
+  <button type="submit">Guardar Visita</button>
 </form>
 
   <div id="estado" role="status">
     Todavía no hay visitas guardadas en esta sesión.
   </div>
 
-  <h2>Visitas guardadas</h2>
+  <h2 class="titulo-visitas">Visitas guardadas</h2>
   <p class="note">
     Registros almacenados localmente en este navegador.
   </p>
@@ -197,6 +1114,49 @@
   <button type="button" class="secondary" id="exportar">
     Exportar registros de prueba (JSON)
   </button>
+
+  <div id="accesoGoogle">
+  <p class="note"><strong>Acceso al sistema</strong></p>
+  <div class="resumen-estados">
+    <p id="estadoSesion" class="indicador indicador-sesion" role="status" aria-live="polite">
+      Verificando sesión de Google...
+    </p>
+    <p id="estadoInternet" class="indicador indicador-conexion" role="status" aria-live="polite">
+      Comprobando acceso a Internet...
+    </p>
+    <p id="estadoConexion" class="indicador indicador-conexion" role="status" aria-live="polite">
+      Comprobando comunicación con la aplicación...
+    </p>
+  </div>
+  <div id="botonGoogle"></div>
+  <p id="estadoUsuario" class="note" aria-live="polite">
+    Debes identificarte con tu cuenta de Google para sincronizar visitas.
+  </p>
+  <button type="button" class="secondary" id="btnCerrarSesion" hidden>
+    Cerrar sesión
+  </button>
+</div>
+
+  <div id="autorizacionFotos" hidden>
+  <p class="note"><strong>Administración</strong></p>
+  <p id="textoAccesoDrive" class="note" hidden>
+    Para autorizar o cambiar la carpeta de fotografías, confirma tu cuenta de Google:
+  </p>
+
+  <button
+    type="button"
+    class="secondary"
+    id="btnAutorizarCarpeta">
+    Autorizar carpeta de fotografías
+  </button>
+
+  <p id="estadoAutorizacionFotos" class="note" aria-live="polite"></p>
+</div>
+
+  <button type="button" class="secondary" id="btnAbrirCollage">
+    Fotografías y collage
+  </button>
+
 </main>
 
 <script>
@@ -205,27 +1165,1081 @@
 
   const CLAVE = "visitasPiscinasPendientes";
   const DB_NOMBRE = "mantenimientoPiscinasDB";
-  const DB_VERSION = 1;
+  const DB_VERSION = 2;
 
   const formulario = document.getElementById("formulario");
   const estado = document.getElementById("estado");
   const lista = document.getElementById("lista");
   const camposCantidad = Array.from(document.querySelectorAll(".cantidad"));
+  const campoCliente = document.getElementById("cliente");
+
+  // Ajusta el campo al contenido: una línea para nombres cortos y
+  // las líneas adicionales que necesiten los nombres largos.
+  function ajustarAlturaCliente() {
+    campoCliente.style.height = "auto";
+    campoCliente.style.height = campoCliente.scrollHeight + "px";
+  }
+
+  campoCliente.addEventListener("input", ajustarAlturaCliente);
+  ajustarAlturaCliente();
+
+  // Recibe los mismos parámetros entry.* que genera el enlace de WhatsApp.
+  const parametrosVisita = new URLSearchParams(window.location.search);
+  const visitaDesdeEnlace = {
+    operador: parametrosVisita.get("entry.51684031") || parametrosVisita.get("o") || "",
+    cliente: parametrosVisita.get("entry.1166786524") || parametrosVisita.get("c") || "",
+    tipo: parametrosVisita.get("entry.1764256793") || parametrosVisita.get("t") || ""
+  };
+  const hayParametrosVisita = Object.values(visitaDesdeEnlace)
+    .some(valor => valor !== "");
+  const enlaceVisitaValido =
+    Boolean(visitaDesdeEnlace.operador.trim()) &&
+    Boolean(visitaDesdeEnlace.cliente.trim()) &&
+    ["Programada", "No programada"].includes(visitaDesdeEnlace.tipo);
+
+  // Una visita solo puede registrarse si la PWA recibió un enlace personalizado válido.
+  let visitaAutorizadaPorEnlace = enlaceVisitaValido;
+  let guardandoVisita = false;
+  const botonGuardarVisita = formulario.querySelector('button[type="submit"]');
+
+  function bloquearAccesoSinEnlace(mensaje) {
+    document.getElementById("cliente").readOnly = true;
+    document.getElementById("operador").readOnly = true;
+    document.getElementById("tipo").disabled = true;
+    botonGuardarVisita.disabled = true;
+    if (mensaje) document.getElementById("estadoUsuario").textContent = mensaje;
+  }
+
+  function aplicarParametrosVisita() {
+    if (!enlaceVisitaValido) return;
+
+    document.getElementById("cliente").value = visitaDesdeEnlace.cliente;
+    ajustarAlturaCliente();
+    document.getElementById("operador").value = visitaDesdeEnlace.operador;
+    document.getElementById("tipo").value = visitaDesdeEnlace.tipo;
+
+    document.getElementById("cliente").readOnly = true;
+    document.getElementById("operador").readOnly = true;
+    document.getElementById("tipo").disabled = true;
+    visitaAutorizadaPorEnlace = true;
+    botonGuardarVisita.disabled = false;
+  }
+
+  function quitarParametrosVisitaURL() {
+    // Quitar solo los parámetros de precarga; conservar cualquier otro parámetro.
+    const urlActual = new URL(window.location.href);
+    urlActual.searchParams.delete("entry.51684031");
+    urlActual.searchParams.delete("entry.1166786524");
+    urlActual.searchParams.delete("entry.1764256793");
+    urlActual.searchParams.delete("c");
+    urlActual.searchParams.delete("o");
+    urlActual.searchParams.delete("t");
+    window.history.replaceState(
+      window.history.state,
+      "",
+      urlActual.pathname + urlActual.search + urlActual.hash
+    );
+  }
+
+  function limpiarParametrosVisita() {
+    const cliente = document.getElementById("cliente");
+    const operador = document.getElementById("operador");
+    const tipo = document.getElementById("tipo");
+
+    cliente.value = "";
+    ajustarAlturaCliente();
+    cliente.defaultValue = "";
+    cliente.readOnly = false;
+    operador.value = "";
+    operador.defaultValue = "";
+    operador.readOnly = false;
+    tipo.selectedIndex = 0;
+    tipo.disabled = true;
+    const selectorCliente = document.getElementById("clienteAsignado");
+    if (selectorCliente) selectorCliente.selectedIndex = 0;
+    const enlaceMaps = document.getElementById("irClienteAsignado");
+    if (enlaceMaps) {
+      enlaceMaps.hidden = true;
+      enlaceMaps.removeAttribute("href");
+    }
+    cliente.readOnly = true;
+    operador.readOnly = true;
+    visitaAutorizadaPorEnlace = false;
+    botonGuardarVisita.disabled = true;
+
+    quitarParametrosVisitaURL();
+  }
+
+  if (enlaceVisitaValido) {
+    aplicarParametrosVisita();
+    // Los datos ya están en los campos: retirar de inmediato la precarga de la URL.
+    // Así, una recarga no vuelve a aplicar el mismo enlace después de guardar.
+    quitarParametrosVisitaURL();
+    document.getElementById("estadoUsuario").textContent =
+      "Visita cargada desde WhatsApp. Cliente, operador y tipo están bloqueados.";
+  } else if (hayParametrosVisita) {
+    bloquearAccesoSinEnlace(
+      "El enlace de visita está incompleto o contiene datos no válidos. Ábrelo nuevamente desde WhatsApp."
+    );
+  } else {
+    bloquearAccesoSinEnlace(
+      "Para registrar una visita, abre la PWA desde el enlace personalizado de WhatsApp."
+    );
+  }
+
+  // iOS puede restaurar una página existente sin volver a ejecutar el bloque inicial.
+  // Al mostrarla de nuevo, leer otra vez los parámetros que sigan en la URL.
+  window.addEventListener("pageshow", () => {
+    const parametrosActuales = new URLSearchParams(window.location.search);
+    const operadorActual =
+      parametrosActuales.get("entry.51684031") || parametrosActuales.get("o") || "";
+    const clienteActual =
+      parametrosActuales.get("entry.1166786524") || parametrosActuales.get("c") || "";
+    const tipoActual =
+      parametrosActuales.get("entry.1764256793") || parametrosActuales.get("t") || "";
+
+    const enlaceActualValido =
+      Boolean(operadorActual.trim()) &&
+      Boolean(clienteActual.trim()) &&
+      ["Programada", "No programada"].includes(tipoActual);
+
+    if (!enlaceActualValido) return;
+
+    document.getElementById("selectorClientesAsignados").hidden = true;
+    document.getElementById("cliente").value = clienteActual;
+    ajustarAlturaCliente();
+    document.getElementById("operador").value = operadorActual;
+    document.getElementById("tipo").value = tipoActual;
+
+    document.getElementById("cliente").readOnly = true;
+    document.getElementById("operador").readOnly = true;
+    document.getElementById("tipo").disabled = true;
+    visitaAutorizadaPorEnlace = true;
+    botonGuardarVisita.disabled = false;
+    document.getElementById("estadoUsuario").textContent =
+      "Visita cargada desde WhatsApp. Cliente, operador y tipo están bloqueados.";
+  });
+
   let db = null;
   let sincronizacionEnCurso = false;
+  let conexionDisponible = navigator.onLine;
+  let internetDisponible = false;
+  let intervaloComprobacionConexion = null;
+  let intervaloReintentoSincronizacion = null;
+  let comprobacionConexionEnCurso = false;
+  let comprobacionInternetEnCurso = false;
+  
+const ID_CLIENTE_OAUTH =
+  "487769683106-m3ofsngsbmbpk0akjtvbmbnhdjml4pgb.apps.googleusercontent.com";
+let idTokenGoogle = null; // Solo memoria: OAuth Google para Picker.
+const CLAVE_SESION_PWA = "sesionPWA12h";
+const CLAVE_INICIO_SESION_PWA = "sesionPWA12h_inicioLocal";
+const DURACION_SESION_PWA_MS = 12 * 60 * 60 * 1000;
+const CLAVE_CIERRE_PENDIENTE = "sesionPWA12h_cierrePendiente";
+let sessionTokenPWA = localStorage.getItem(CLAVE_SESION_PWA) || "";
+let perfilSesion = null;
+let autenticacionEnCurso = false;
+// Conserva una solicitud de restauración que llegue mientras otra está en curso.
+let restauracionSesionSolicitada = false;
 
-  // Lee la fecha original de captura de una fotografía JPEG (EXIF).
-  async function leerFechaEXIF(archivo) {
-    if (!archivo || !archivo.type || !archivo.type.includes("jpeg")) {
+const estadoUsuario = document.getElementById("estadoUsuario");
+const estadoSesion = document.getElementById("estadoSesion");
+const estadoConexion = document.getElementById("estadoConexion");
+const estadoInternet = document.getElementById("estadoInternet");
+let googleIdentityInicializado = false;
+
+function actualizarUbicacionBotonGoogle() {
+  const botonGoogle = document.getElementById("botonGoogle");
+  const textoAccesoDrive = document.getElementById("textoAccesoDrive");
+  const esAdministradorActivo =
+    Boolean(sessionTokenPWA) && perfilSesion?.perfil === "Administrador";
+
+  if (esAdministradorActivo) {
+    document.getElementById("btnAutorizarCarpeta")
+      .insertAdjacentElement("beforebegin", textoAccesoDrive);
+    document.getElementById("btnAutorizarCarpeta")
+      .insertAdjacentElement("beforebegin", botonGoogle);
+    // Mantener el acceso OAuth disponible para renovar el permiso de Drive
+    // cuando se necesite autorizar o cambiar la carpeta más adelante.
+    textoAccesoDrive.hidden = false;
+    botonGoogle.hidden = false;
+  } else {
+    document.getElementById("estadoConexion")
+      .insertAdjacentElement("afterend", botonGoogle);
+    textoAccesoDrive.hidden = true;
+    botonGoogle.hidden = Boolean(sessionTokenPWA);
+  }
+}
+
+const scriptGoogle = document.querySelector(
+  'script[src="https://accounts.google.com/gsi/client"]'
+);
+if (scriptGoogle) {
+  scriptGoogle.addEventListener("load", () => {
+    // No iniciar Google Identity si ya hay una sesión PWA guardada.
+    // El administrador lo inicializa después de validar su sesión, para usar Picker.
+    if (db && !sessionTokenPWA) inicializarGoogleIdentity();
+  });
+}
+
+function actualizarEstadoConexion() {
+  const etiqueta = sessionTokenPWA
+    ? "Apps Script"
+    : "Conexión de la aplicación";
+  estadoConexion.textContent = conexionDisponible
+    ? etiqueta + ": disponible"
+    : etiqueta + ": sin respuesta";
+}
+
+// Esta prueba independiente distingue el acceso a Internet de la respuesta
+// de Apps Script. No modifica registros ni participa en la sincronización.
+async function comprobarInternet() {
+  if (comprobacionInternetEnCurso) return;
+  comprobacionInternetEnCurso = true;
+
+  const controlador = new AbortController();
+  const limite = setTimeout(() => controlador.abort(), 7000);
+
+  try {
+    await fetch("https://www.gstatic.com/generate_204", {
+      method: "GET",
+      mode: "no-cors",
+      cache: "no-store",
+      signal: controlador.signal
+    });
+    internetDisponible = true;
+  } catch (error) {
+    // Si falla esta prueba, no se afirma que no exista Internet:
+    // solo que no se pudo confirmar el acceso al punto de comprobación.
+    internetDisponible = false;
+  } finally {
+    clearTimeout(limite);
+    comprobacionInternetEnCurso = false;
+    estadoInternet.textContent = internetDisponible
+      ? "Internet: conectado"
+      : "Internet: sin confirmar";
+  }
+
+  return internetDisponible;
+}
+
+function iniciarComprobacionConexion() {
+  if (intervaloComprobacionConexion !== null) return;
+  intervaloComprobacionConexion = setInterval(async () => {
+    // La prueba de Internet despierta la comprobación de Apps Script incluso
+    // cuando el navegador no dispara el evento "online" o navigator.onLine tarda.
+    await comprobarInternet();
+    if (internetDisponible || navigator.onLine || (db && sessionTokenPWA)) {
+      await comprobarConexionReal();
+      await intentarSincronizacionAutomatica();
+    }
+  }, 5000);
+}
+
+async function comprobarConexionReal() {
+  if (comprobacionConexionEnCurso) return false;
+  comprobacionConexionEnCurso = true;
+
+  try {
+    // navigator.onLine puede tardar en reflejar la reconexión.
+    // Con una sesión guardada, intentamos Apps Script aunque indique offline.
+    if (!navigator.onLine && !(db && sessionTokenPWA) && !internetDisponible) {
+      throw new Error("Todavía no se ha confirmado el acceso a Internet.");
+    }
+
+    const conexionSeRecupero = !conexionDisponible;
+    const debeRestaurarSesion =
+      conexionSeRecupero || !ventanaPuenteAutorizada;
+
+    if (debeRestaurarSesion) {
+      // Renueva el canal y espera el handshake antes de consultar el servidor.
+      ventanaPuenteAutorizada = null;
+      origenPuenteAutorizado = null;
+      crearPromesaPuenteListo();
+      iframePuente.src = URL_SERVIDOR;
+    }
+
+    if (db && sessionTokenPWA) {
+      // No declarar conexión disponible hasta recibir respuesta de Apps Script.
+      // Una respuesta de sesión inválida también confirma que el servidor respondió;
+      // restaurarSesionGuardada gestionará después la reautenticación.
+      const resultado = await solicitarServidor({
+        accion: "validarSesion",
+        sessionToken: sessionTokenPWA
+      });
+
+      if (!resultado || typeof resultado !== "object") {
+        throw new Error("Apps Script devolvió una respuesta no válida.");
+      }
+    }
+
+    conexionDisponible = true;
+    actualizarEstadoConexion();
+
+    if (intervaloComprobacionConexion !== null) {
+      clearInterval(intervaloComprobacionConexion);
+      intervaloComprobacionConexion = null;
+    }
+
+    if (db && debeRestaurarSesion) {
+      await restaurarSesionGuardada();
+    }
+
+    return true;
+  } catch (error) {
+    // Mantener los reintentos activos hasta que Apps Script responda.
+    conexionDisponible = false;
+    actualizarEstadoConexion();
+    iniciarComprobacionConexion();
+    return false;
+  } finally {
+    comprobacionConexionEnCurso = false;
+  }
+}
+
+function actualizarEstadoSesion(mensaje) {
+  estadoSesion.textContent = mensaje;
+}
+
+function actualizarAvisoInicioSesion() {
+  const aviso = document.getElementById("avisoSesionCaducada");
+  aviso.hidden = !navigator.onLine || !conexionDisponible || Boolean(sessionTokenPWA);
+}
+
+// Informa sobre visitas pendientes sin bloquear nunca el registro local.
+async function actualizarAvisoPendientes() {
+  if (!db) return 0;
+
+  const registros = await obtenerTodas();
+  const cantidad = registros.filter(
+    registro => registro.estado === "Pendiente de sincronización"
+  ).length;
+
+  actualizarAvisoInicioSesion();
+
+  if (!conexionDisponible) {
+    actualizarEstadoSesion(
+      cantidad > 0
+        ? `Sin Internet. Hay ${cantidad} visita(s) pendiente(s). Puedes seguir registrando; se sincronizarán al recuperar Internet y validar tu sesión.`
+        : "Sin Internet. Puedes seguir registrando visitas; se guardarán en este dispositivo y se sincronizarán al recuperar Internet."
+    );
+  } else if (!sessionTokenPWA) {
+    actualizarEstadoSesion(
+      cantidad > 0
+        ? `Hay ${cantidad} visita(s) pendiente(s). Inicia sesión con Google para sincronizarlas. Puedes seguir registrando visitas; se guardarán en este dispositivo.`
+        : "Inicia sesión con Google para sincronizar. También puedes registrar visitas sin conexión; quedarán guardadas en este dispositivo."
+    );
+  }
+
+  return cantidad;
+}
+
+actualizarEstadoConexion();
+comprobarInternet();
+actualizarEstadoSesion(
+  conexionDisponible
+    ? "Verificando sesión de Google..."
+    : "Sesión de Google sin verificar: no hay Internet."
+);
+
+async function restaurarSesionGuardada() {
+  if (!db) return;
+  if (autenticacionEnCurso) {
+    restauracionSesionSolicitada = true;
+    return;
+  }
+  if (!conexionDisponible) {
+    await restaurarSelectorOffline();
+    await actualizarAvisoPendientes();
+    return;
+  }
+  autenticacionEnCurso = true;
+  actualizarEstadoSesion("Comprobando la sesión guardada...");
+  try {
+    const cierrePendiente = localStorage.getItem(CLAVE_CIERRE_PENDIENTE) || "";
+    if (cierrePendiente) {
+      try {
+        const resultadoCierre = await solicitarServidor({
+          accion: "cerrarSesion",
+          sessionToken: cierrePendiente
+        });
+        if (!resultadoCierre || !resultadoCierre.ok || !resultadoCierre.cerrada) {
+          throw new Error(
+            resultadoCierre?.error || "El servidor no confirmó la revocación de la sesión."
+          );
+        }
+        localStorage.removeItem(CLAVE_CIERRE_PENDIENTE);
+      } catch (error) {
+        // No impedir la validación de la sesión actual por un fallo temporal.
+        console.warn("Revocación pendiente; se reintentará:", error);
+      }
+    }
+    if (!sessionTokenPWA) {
+      actualizarUbicacionBotonGoogle();
+      inicializarGoogleIdentity();
+      await actualizarAvisoPendientes();
+      return;
+    }
+    const resultado = await solicitarServidor({
+      accion: "validarSesion",
+      sessionToken: sessionTokenPWA
+    });
+    if (!resultado || !resultado.ok || !resultado.valida) {
+      throw new Error(resultado?.error || "La sesión ya no es válida.");
+    }
+    perfilSesion = resultado;
+    document.getElementById("btnCargarClientesAsignados").disabled = false;
+    document.getElementById("selectorClientesAsignados").hidden = hayParametrosVisita;
+    actualizarAvisoInicioSesion();
+    document.getElementById("btnCerrarSesion").hidden = false;
+    document.getElementById("autorizacionFotos").hidden =
+      resultado.perfil !== "Administrador";
+    actualizarUbicacionBotonGoogle();
+    estadoUsuario.textContent = "Sesión recuperada: " + resultado.correo + ".";
+    actualizarEstadoSesion("Sesión activa. Vence a las 12 horas de su creación.");
+    if (resultado.perfil === "Administrador") {
+      const estadoCarpeta = document.getElementById("estadoAutorizacionFotos");
+      estadoCarpeta.textContent = "Consultando autorización de la carpeta...";
+      try {
+        const carpeta = await solicitarServidor({
+          accion: "consultarCarpetaFotos",
+          sessionToken: sessionTokenPWA
+        });
+        if (!carpeta || !carpeta.ok) {
+          throw new Error(carpeta?.error || "No se pudo consultar la autorización.");
+        }
+        estadoCarpeta.textContent = carpeta.autorizada
+          ? "Carpeta autorizada: " + carpeta.nombre
+          : "Carpeta de fotografías pendiente de autorización.";
+      } catch (error) {
+        estadoCarpeta.textContent =
+          "No se pudo consultar la autorización: " + error.message;
+      }
+      // El acceso Google queda dentro de Administración, separado del inicio de sesión.
+      inicializarGoogleIdentity();
+    }
+    await sincronizarPendientes();
+  } catch (error) {
+    const mensaje = String(error && error.message ? error.message : error);
+    const sesionInvalidada =
+      /La sesión (no está disponible|venció|no es válida)|La cuenta ya no está autorizada/i
+        .test(mensaje);
+
+    if (sesionInvalidada) {
+      const tokenInvalidado = sessionTokenPWA;
+      sessionTokenPWA = "";
+      localStorage.removeItem(CLAVE_SESION_PWA);
+      localStorage.removeItem(CLAVE_INICIO_SESION_PWA);
+      borrarSnapshotClientes(tokenInvalidado).catch(error =>
+        console.warn("No se pudo borrar la lista de la sesión vencida:", error)
+      );
+      perfilSesion = null;
+      actualizarAvisoInicioSesion();
+      document.getElementById("btnCerrarSesion").hidden = true;
+      document.getElementById("autorizacionFotos").hidden = true;
+      actualizarUbicacionBotonGoogle();
+      actualizarEstadoSesion("La sesión venció o fue revocada. Identifícate con Google.");
+      estadoUsuario.textContent = mensaje;
+      inicializarGoogleIdentity();
+      await actualizarAvisoPendientes();
+    } else {
+      // Una falla temporal de red o de Sheets no debe borrar una sesión válida.
+      await restaurarSelectorOffline();
+      actualizarEstadoSesion("No se pudo comprobar la sesión por un problema temporal. Se conserva para reintentar.");
+      estadoUsuario.textContent = mensaje;
+    }
+  } finally {
+    autenticacionEnCurso = false;
+    if (restauracionSesionSolicitada) {
+      restauracionSesionSolicitada = false;
+      if (conexionDisponible && db) {
+        restaurarSesionGuardada().catch(error => {
+          console.error("No se pudo reintentar la restauración de sesión:", error);
+        });
+      }
+    }
+  }
+}
+
+async function cerrarSesionVoluntaria() {
+  const tokenAnterior = sessionTokenPWA;
+  sessionTokenPWA = "";
+  localStorage.removeItem(CLAVE_SESION_PWA);
+  localStorage.removeItem(CLAVE_INICIO_SESION_PWA);
+  borrarSnapshotClientes(tokenAnterior).catch(error =>
+    console.warn("No se pudo borrar la lista local al cerrar sesión:", error)
+  );
+  idTokenGoogle = null;
+  perfilSesion = null;
+  document.getElementById("selectorClientesAsignados").hidden = true;
+  actualizarAvisoInicioSesion();
+  document.getElementById("btnCerrarSesion").hidden = true;
+  document.getElementById("autorizacionFotos").hidden = true;
+  actualizarUbicacionBotonGoogle();
+  actualizarEstadoSesion("Sesión cerrada en este dispositivo.");
+  estadoUsuario.textContent = "Para sincronizar nuevamente, identifícate con Google.";
+  if (tokenAnterior) {
+    if (conexionDisponible) {
+      try {
+        const resultadoCierre = await solicitarServidor({
+          accion: "cerrarSesion",
+          sessionToken: tokenAnterior
+        });
+        if (!resultadoCierre || !resultadoCierre.ok || !resultadoCierre.cerrada) {
+          throw new Error(
+            resultadoCierre?.error || "El servidor no confirmó la revocación de la sesión."
+          );
+        }
+        localStorage.removeItem(CLAVE_CIERRE_PENDIENTE);
+      } catch (error) {
+        localStorage.setItem(CLAVE_CIERRE_PENDIENTE, tokenAnterior);
+        estadoUsuario.textContent += " La revocación del servidor queda pendiente hasta recuperar Internet.";
+      }
+    } else {
+      localStorage.setItem(CLAVE_CIERRE_PENDIENTE, tokenAnterior);
+      estadoUsuario.textContent += " La revocación del servidor se enviará al recuperar Internet.";
+    }
+  }
+}
+
+document.getElementById("btnCerrarSesion")
+  .addEventListener("click", cerrarSesionVoluntaria);
+
+function iniciarAutorizacionCarpeta() {
+  if (!idTokenGoogle) {
+    estadoUsuario.textContent =
+      "Primero debes identificarte con Google.";
+    return;
+  }
+
+  const contenedor = document.getElementById("contenedorPicker");
+  const iframe = document.getElementById("iframePicker");
+
+  contenedor.hidden = false;
+
+  iframe.src = URL_SERVIDOR + "?selector=1";
+}
+
+document.getElementById("btnAutorizarCarpeta")
+  .addEventListener("click", iniciarAutorizacionCarpeta);
+
+let ventanaSelectorAutorizada = null;
+
+window.addEventListener("message", function(event) {
+  const estadoFotos = document.getElementById("estadoAutorizacionFotos");
+
+  // Apps Script puede insertar un marco intermedio. El selector avisa a window.top;
+  // por eso se valida el origen y se responde a la ventana que envió el mensaje.
+  let origenConfiable = false;
+
+  try {
+    const host = new URL(event.origin).hostname;
+    origenConfiable =
+      event.origin.startsWith("https://") &&
+      (
+        host === "script.google.com" ||
+        host === "script.googleusercontent.com" ||
+        host.endsWith(".script.googleusercontent.com") ||
+        host.endsWith("-script.googleusercontent.com")
+      );
+  } catch (error) {
+    return;
+  }
+
+  if (!origenConfiable || !event.data || typeof event.data !== "object") return;
+
+  const tipoMensaje = event.data.tipo;
+  if (tipoMensaje !== "PICKER_LISTO" && tipoMensaje !== "RESULTADO_PICKER") return;
+
+  if (tipoMensaje === "PICKER_LISTO") {
+    if (!idTokenGoogle || !event.source) {
+      estadoFotos.textContent =
+        "El selector avisó que está listo, pero no hay una sesión de Google disponible.";
+      return;
+    }
+
+    ventanaSelectorAutorizada = event.source;
+    estadoFotos.textContent =
+      "Selector conectado. Enviando autorización de Google...";
+
+    event.source.postMessage({
+      tipo: "AUTORIZAR_PICKER",
+      idToken: idTokenGoogle
+    }, event.origin);
+    return;
+  }
+
+  if (event.source !== ventanaSelectorAutorizada) {
+    estadoFotos.textContent =
+      "Se recibió un resultado desde una ventana distinta del selector autorizado.";
+    return;
+  }
+
+  estadoFotos.textContent =
+    event.data.ok
+      ? "Carpeta autorizada: " + String(event.data.nombre || "")
+      : event.data.cancelado
+        ? "Selección cancelada."
+        : "La carpeta seleccionada no es la esperada.";
+
+  if (event.data.ok) {
+    document.getElementById("contenedorPicker").hidden = true;
+    ventanaSelectorAutorizada = null;
+  }
+});
+  
+
+async function recibirCredencialGoogle(respuesta) {
+  // El idToken Google vive solo en memoria. No se guarda en localStorage ni IndexedDB.
+  if (!respuesta || !respuesta.credential) {
+    document.getElementById("botonGoogle").hidden = false;
+    estadoUsuario.textContent =
+      "No se pudo completar la identificación de Google.";
+    return;
+  }
+
+  const credencialGoogle = respuesta.credential;
+  actualizarEstadoSesion("Credencial recibida. Verificando autorización...");
+  estadoUsuario.textContent =
+    "Cuenta de Google identificada. Comprobando autorización...";
+
+  try {
+    // Si ya existe una sesión PWA, Google OAuth se utiliza únicamente para
+    // el Picker. Nunca se crea otra sesión ni se reinician sus 12 horas.
+    if (sessionTokenPWA) {
+      const sesionActual = await solicitarServidor({
+        accion: "validarSesion",
+        sessionToken: sessionTokenPWA
+      });
+      if (!sesionActual || !sesionActual.ok || !sesionActual.valida) {
+        throw new Error(sesionActual?.error || "La sesión PWA ya no es válida.");
+      }
+
+      const identidad = await solicitarServidor({
+        accion: "consultarPerfil",
+        idToken: credencialGoogle
+      });
+      if (!identidad || !identidad.ok) {
+        throw new Error(identidad?.error || "No se pudo verificar la cuenta de Google.");
+      }
+      if (
+        String(identidad.correo || "").toLowerCase() !==
+        String(sesionActual.correo || "").toLowerCase()
+      ) {
+        throw new Error("La cuenta de Google no coincide con la sesión activa.");
+      }
+      if (
+        sesionActual.perfil !== "Administrador" ||
+        identidad.perfil !== "Administrador"
+      ) {
+        throw new Error("Solo el administrador puede autorizar la carpeta.");
+      }
+
+      perfilSesion = sesionActual;
+      idTokenGoogle = credencialGoogle;
+      document.getElementById("botonGoogle").hidden = false;
+      estadoUsuario.textContent =
+        "Cuenta de administrador verificada. Ya puedes autorizar la carpeta.";
+      actualizarEstadoSesion(
+        "Sesión PWA original conservada. El acceso de Google se usa solo para el Picker."
+      );
+      return;
+    }
+
+    // Primer inicio de sesión: aquí se crea la sesión PWA de 12 horas.
+    const sesion = await solicitarServidor({
+      accion: "crearSesion",
+      idToken: credencialGoogle
+    });
+    if (!sesion || !sesion.ok || !sesion.sessionToken) {
+      throw new Error(sesion?.error || "No se pudo crear la sesión temporal.");
+    }
+
+    sessionTokenPWA = sesion.sessionToken;
+    localStorage.setItem(CLAVE_SESION_PWA, sessionTokenPWA);
+    localStorage.setItem(CLAVE_INICIO_SESION_PWA, String(Date.now() - 60000));
+    perfilSesion = sesion;
+    document.getElementById("selectorClientesAsignados").hidden = hayParametrosVisita;
+    actualizarAvisoInicioSesion();
+    idTokenGoogle = credencialGoogle;
+    document.getElementById("btnCerrarSesion").hidden = false;
+    actualizarEstadoSesion("Sesión activa durante un máximo de 12 horas.");
+
+    let correoGoogle = sesion.correo || "cuenta autorizada";
+    estadoUsuario.textContent = "Sesión iniciada como " + correoGoogle + ".";
+
+    const panel = document.getElementById("autorizacionFotos");
+    if (sesion.perfil === "Administrador") {
+      panel.hidden = false;
+      const estadoCarpeta = document.getElementById("estadoAutorizacionFotos");
+      estadoCarpeta.textContent = "Consultando autorización de la carpeta...";
+      try {
+        const carpeta = await solicitarServidor({
+          accion: "consultarCarpetaFotos",
+          sessionToken: sessionTokenPWA
+        });
+        if (!carpeta || !carpeta.ok) {
+          throw new Error(carpeta?.error || "No se pudo consultar la autorización.");
+        }
+        estadoCarpeta.textContent = carpeta.autorizada
+          ? "Carpeta autorizada: " + carpeta.nombre
+          : "Carpeta de fotografías pendiente de autorización.";
+      } catch (error) {
+        estadoCarpeta.textContent =
+          "No se pudo consultar la autorización: " + error.message;
+      }
+    } else {
+      panel.hidden = true;
+    }
+    actualizarUbicacionBotonGoogle();
+
+    await sincronizarPendientes();
+  } catch (error) {
+    // Un fallo de OAuth/Picker no elimina una sesión PWA válida.
+    idTokenGoogle = null;
+    document.getElementById("botonGoogle").hidden = false;
+    estadoUsuario.textContent =
+      "No se pudo completar la autorización de Google: " + error.message;
+    actualizarEstadoSesion(
+      "No se pudo verificar el acceso con Google. Comprueba la conexión e inténtalo nuevamente."
+    );
+  }
+}
+  
+function inicializarGoogleIdentity() {
+  // Puede llamarse mientras se valida/restaura la sesión PWA.
+  if (!conexionDisponible) {
+    actualizarEstadoSesion(
+      "Sesión de Google sin verificar: no hay Internet."
+    );
+    return;
+  }
+
+  if (googleIdentityInicializado) return;
+
+  if (
+    !window.google ||
+    !google.accounts ||
+    !google.accounts.id
+  ) {
+    estadoUsuario.textContent =
+      "No se pudo cargar el servicio de inicio de sesión de Google. Se intentará nuevamente al recuperar Internet.";
+    actualizarEstadoSesion("No se pudo verificar la sesión de Google.");
+    return;
+  }
+
+  google.accounts.id.initialize({
+    client_id: ID_CLIENTE_OAUTH,
+    callback: async (respuesta) => {
+      autenticacionEnCurso = true;
+      try { await recibirCredencialGoogle(respuesta); }
+      finally { autenticacionEnCurso = false; }
+    },
+    auto_select: true
+  });
+
+  google.accounts.id.renderButton(
+    document.getElementById("botonGoogle"),
+    {
+      theme: "outline",
+      size: "large",
+      text: "continue_with",
+      shape: "rectangular",
+      width: 280
+    }
+  );
+
+  googleIdentityInicializado = true;
+  if (!sessionTokenPWA) {
+    actualizarEstadoSesion("Intentando recuperar la sesión de Google...");
+  }
+
+  google.accounts.id.prompt((notificacion) => {
+    if (
+      !sessionTokenPWA &&
+      (
+        notificacion.isNotDisplayed() ||
+        notificacion.isSkippedMoment()
+      )
+    ) {
+      actualizarEstadoSesion(
+        "Google no recuperó la sesión automáticamente. Puedes usar el botón para identificarte."
+      );
+    }
+  });
+}
+
+
+  // Lee DateTimeOriginal desde el elemento Exif de una imagen HEIF/HEIC.
+  function leerFechaHEIF(buffer) {
+    try {
+      const datos = new DataView(buffer);
+      const longitud = datos.byteLength;
+
+      const leerNumero = (posicion, bytes) => {
+        if (![0, 1, 2, 4, 8].includes(bytes)) throw new Error("Tamaño HEIF no válido");
+        if (posicion < 0 || posicion + bytes > longitud) throw new Error("Lectura HEIF fuera de rango");
+        if (bytes === 0) return 0;
+        if (bytes === 1) return datos.getUint8(posicion);
+        if (bytes === 2) return datos.getUint16(posicion, false);
+        if (bytes === 4) return datos.getUint32(posicion, false);
+        const alto = datos.getUint32(posicion, false);
+        const bajo = datos.getUint32(posicion + 4, false);
+        if (alto > 0x1FFFFF) throw new Error("Desplazamiento HEIF demasiado grande");
+        return alto * 4294967296 + bajo;
+      };
+
+      const leerCajas = (inicio, fin) => {
+        const cajas = [];
+        let posicion = inicio;
+        while (posicion + 8 <= fin) {
+          let tamano = leerNumero(posicion, 4);
+          let cabecera = 8;
+          if (tamano === 1) {
+            tamano = leerNumero(posicion + 8, 8);
+            cabecera = 16;
+          } else if (tamano === 0) {
+            tamano = fin - posicion;
+          }
+          if (tamano < cabecera || posicion + tamano > fin) {
+            throw new Error("Caja HEIF no válida");
+          }
+          const tipo = String.fromCharCode(
+            datos.getUint8(posicion + 4),
+            datos.getUint8(posicion + 5),
+            datos.getUint8(posicion + 6),
+            datos.getUint8(posicion + 7)
+          );
+          cajas.push({
+            tipo,
+            inicio: posicion + cabecera,
+            fin: posicion + tamano
+          });
+          posicion += tamano;
+        }
+        return cajas;
+      };
+
+      const cajasPrincipales = leerCajas(0, longitud);
+      const meta = cajasPrincipales.find(caja => caja.tipo === "meta");
+      if (!meta || meta.inicio + 4 > meta.fin) return null;
+
+      const cajasMeta = leerCajas(meta.inicio + 4, meta.fin);
+      const iinf = cajasMeta.find(caja => caja.tipo === "iinf");
+      const iloc = cajasMeta.find(caja => caja.tipo === "iloc");
+      if (!iinf || !iloc) return null;
+
+      // Localiza el identificador del elemento cuyo tipo es Exif.
+      let posicion = iinf.inicio;
+      const versionIinf = datos.getUint8(posicion);
+      posicion += 4;
+      if (versionIinf !== 0 && versionIinf !== 1) return null;
+      const cantidadItems = leerNumero(posicion, versionIinf === 0 ? 2 : 4);
+      posicion += versionIinf === 0 ? 2 : 4;
+
+      let idExif = null;
+      for (let i = 0; i < cantidadItems; i++) {
+        if (posicion + 8 > iinf.fin) return null;
+        const tamano = leerNumero(posicion, 4);
+        const tipoCaja = String.fromCharCode(
+          datos.getUint8(posicion + 4),
+          datos.getUint8(posicion + 5),
+          datos.getUint8(posicion + 6),
+          datos.getUint8(posicion + 7)
+        );
+        if (tamano < 8 || posicion + tamano > iinf.fin) return null;
+
+        if (tipoCaja === "infe") {
+          let p = posicion + 8;
+          const versionInfe = datos.getUint8(p);
+          p += 4;
+          let idItem;
+          if (versionInfe === 2) {
+            idItem = leerNumero(p, 2);
+            p += 4;
+          } else if (versionInfe === 3) {
+            idItem = leerNumero(p, 4);
+            p += 6;
+          } else {
+            posicion += tamano;
+            continue;
+          }
+
+          const tipoItem = String.fromCharCode(
+            datos.getUint8(p),
+            datos.getUint8(p + 1),
+            datos.getUint8(p + 2),
+            datos.getUint8(p + 3)
+          );
+          if (tipoItem === "Exif") idExif = idItem;
+        }
+        posicion += tamano;
+      }
+      if (idExif === null) return null;
+
+      // Busca la ubicación exacta del elemento Exif en iloc.
+      posicion = iloc.inicio;
+      const versionIloc = datos.getUint8(posicion);
+      if (versionIloc !== 0 && versionIloc !== 1 && versionIloc !== 2) return null;
+      posicion += 4;
+
+      const tamanos = datos.getUint8(posicion++);
+      const bytesOffset = tamanos >> 4;
+      const bytesLongitud = tamanos & 15;
+      const tamanosBaseIndice = datos.getUint8(posicion++);
+      const bytesBase = tamanosBaseIndice >> 4;
+      const bytesIndice = (versionIloc === 1 || versionIloc === 2)
+        ? tamanosBaseIndice & 15
+        : 0;
+
+      const cantidadUbicaciones = leerNumero(
+        posicion,
+        versionIloc === 2 ? 4 : 2
+      );
+      posicion += versionIloc === 2 ? 4 : 2;
+
+      let ubicacionExif = null;
+      for (let i = 0; i < cantidadUbicaciones; i++) {
+        const idItem = leerNumero(posicion, versionIloc === 2 ? 4 : 2);
+        posicion += versionIloc === 2 ? 4 : 2;
+
+        let metodoConstruccion = 0;
+        if (versionIloc === 1 || versionIloc === 2) {
+          metodoConstruccion = leerNumero(posicion, 2) & 15;
+          posicion += 2;
+        }
+
+        const indiceReferencia = leerNumero(posicion, 2);
+        posicion += 2;
+        const desplazamientoBase = leerNumero(posicion, bytesBase);
+        posicion += bytesBase;
+        const cantidadExtensiones = leerNumero(posicion, 2);
+        posicion += 2;
+
+        const extensiones = [];
+        for (let j = 0; j < cantidadExtensiones; j++) {
+          if (bytesIndice) posicion += bytesIndice;
+          const desplazamiento = leerNumero(posicion, bytesOffset);
+          posicion += bytesOffset;
+          const longitudItem = leerNumero(posicion, bytesLongitud);
+          posicion += bytesLongitud;
+          extensiones.push({ desplazamiento, longitud: longitudItem });
+        }
+
+        if (idItem === idExif) {
+          ubicacionExif = {
+            metodoConstruccion,
+            indiceReferencia,
+            desplazamientoBase,
+            extensiones
+          };
+        }
+      }
+
+      if (
+        !ubicacionExif ||
+        ubicacionExif.indiceReferencia !== 0 ||
+        ubicacionExif.extensiones.length !== 1
+      ) return null;
+
+      const extension = ubicacionExif.extensiones[0];
+      let inicioItem = ubicacionExif.desplazamientoBase + extension.desplazamiento;
+
+      if (ubicacionExif.metodoConstruccion === 1) {
+        const idat = cajasMeta.find(caja => caja.tipo === "idat");
+        if (!idat) return null;
+        inicioItem += idat.inicio;
+      } else if (ubicacionExif.metodoConstruccion !== 0) {
+        return null;
+      }
+
+      if (
+        extension.longitud < 10 ||
+        inicioItem < 0 ||
+        inicioItem + extension.longitud > longitud
+      ) return null;
+
+      // El elemento Exif HEIF contiene: desplazamiento (4 bytes),
+      // "Exif\0\0" y, a continuación, el TIFF.
+      const item = new DataView(buffer, inicioItem, extension.longitud);
+      const desplazamientoTiff = item.getUint32(0, false);
+      const firmaExif = [0x45, 0x78, 0x69, 0x66, 0x00, 0x00];
+      for (let i = 0; i < firmaExif.length; i++) {
+        if (4 + i >= extension.longitud ||
+            item.getUint8(4 + i) !== firmaExif[i]) return null;
+      }
+
+      const inicioTiff = 4 + desplazamientoTiff;
+      if (inicioTiff + 8 > extension.longitud) return null;
+
+      const tiffBuffer = buffer.slice(
+        inicioItem + inicioTiff,
+        inicioItem + extension.longitud
+      );
+      const tiff = new DataView(tiffBuffer);
+      const largoTiff = tiff.byteLength;
+      const dentro = (p, n) => p >= 0 && p + n <= largoTiff;
+
+      const orden = tiff.getUint16(0, false);
+      const littleEndian = orden === 0x4949;
+      if (!littleEndian && orden !== 0x4D4D) return null;
+      if (tiff.getUint16(2, littleEndian) !== 42) return null;
+
+      const leerIFD = (desplazamiento) => {
+        if (!dentro(desplazamiento, 2)) return null;
+        const cantidad = tiff.getUint16(desplazamiento, littleEndian);
+        if (!dentro(desplazamiento + 2, cantidad * 12)) return null;
+        const etiquetas = {};
+        for (let i = 0; i < cantidad; i++) {
+          const entrada = desplazamiento + 2 + i * 12;
+          etiquetas[tiff.getUint16(entrada, littleEndian)] = entrada;
+        }
+        return etiquetas;
+      };
+
+      const ifd0 = leerIFD(tiff.getUint32(4, littleEndian));
+      if (!ifd0 || ifd0[0x8769] === undefined) return null;
+      const entradaExif = ifd0[0x8769];
+      const ifdExif = leerIFD(tiff.getUint32(entradaExif + 8, littleEndian));
+      if (!ifdExif || ifdExif[0x9003] === undefined) return null;
+
+      const entradaFecha = ifdExif[0x9003];
+      const tipoFecha = tiff.getUint16(entradaFecha + 2, littleEndian);
+      const cantidadFecha = tiff.getUint32(entradaFecha + 4, littleEndian);
+      if (tipoFecha !== 2 || cantidadFecha < 19) return null;
+
+      const desplazamientoFecha = cantidadFecha <= 4
+        ? entradaFecha + 8
+        : tiff.getUint32(entradaFecha + 8, littleEndian);
+      if (!dentro(desplazamientoFecha, cantidadFecha)) return null;
+
+      let fecha = "";
+      for (let i = 0; i < cantidadFecha - 1; i++) {
+        fecha += String.fromCharCode(tiff.getUint8(desplazamientoFecha + i));
+      }
+
+      return /^\d{4}:\d{2}:\d{2} \d{2}:\d{2}:\d{2}$/.test(fecha)
+        ? fecha
+        : null;
+    } catch (error) {
+      console.warn("No se pudo leer EXIF HEIF:", error);
       return null;
     }
+  }
+
+  // Lee la fecha original de captura JPEG o HEIF/HEIC (EXIF).
+  async function leerFechaEXIF(archivo) {
+    if (!archivo) return null;
 
     try {
       const buffer = await archivo.arrayBuffer();
       const datos = new DataView(buffer);
       const longitud = datos.byteLength;
 
-      if (datos.getUint16(0) !== 0xFFD8) return null;
+      if (longitud < 2) return null;
+      if (datos.getUint16(0) !== 0xFFD8) {
+        return leerFechaHEIF(buffer);
+      }
 
       let posicion = 2;
 
@@ -352,6 +2366,9 @@
         if (!base.objectStoreNames.contains("visitas")) {
           base.createObjectStore("visitas", { keyPath: "id" });
         }
+        if (!base.objectStoreNames.contains("clientesAsignados")) {
+          base.createObjectStore("clientesAsignados", { keyPath: "sessionToken" });
+        }
       };
       solicitud.onsuccess = () => resolve(solicitud.result);
       solicitud.onerror = () => reject(solicitud.error);
@@ -375,6 +2392,218 @@
       solicitud.onerror = () => reject(solicitud.error);
     });
   }
+
+  function guardarSnapshotClientes(snapshot) {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction("clientesAsignados", "readwrite");
+      tx.objectStore("clientesAsignados").put(snapshot);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error("No se pudo guardar la lista offline."));
+    });
+  }
+
+  function leerSnapshotClientes(sessionToken) {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction("clientesAsignados", "readonly");
+      const solicitud = tx.objectStore("clientesAsignados").get(sessionToken);
+      solicitud.onsuccess = () => resolve(solicitud.result || null);
+      solicitud.onerror = () => reject(solicitud.error);
+    });
+  }
+
+  function borrarSnapshotClientes(sessionToken) {
+    if (!db || !sessionToken) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction("clientesAsignados", "readwrite");
+      tx.objectStore("clientesAsignados").delete(sessionToken);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error("No se pudo borrar la lista offline."));
+    });
+  }
+
+  function normalizarNombreCliente(valor) {
+    return String(valor || "")
+      .trim()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLocaleLowerCase("es");
+  }
+
+  const actividadesConsulta = [
+    ["aspirada", "Aspirada"],
+    ["cepillada", "Cepillada"],
+    ["limpiezaBordes", "Limpieza de bordes"],
+    ["limpiezaFiltro", "Limpieza de filtro"],
+    ["limpiezaCuba", "Limpieza de cuba"],
+    ["limpiezaImpulsor", "Limpieza de impulsor"],
+    ["bombaMantenimiento", "Bajada de nivel"]
+  ];
+
+  const productosConsulta = [
+    ["cloro", "Cloro"],
+    ["pastilla", "Pastillas"],
+    ["floculante", "Floculante"],
+    ["sal", "Sal"]
+  ];
+
+  function prepararVisitaConsulta(registro) {
+    const actividades = actividadesConsulta
+      .filter(([campo]) => Boolean(String(registro[campo] || "").trim()))
+      .map(([, nombre]) => nombre);
+    const productos = productosConsulta
+      .filter(([campo]) => String(registro[campo] ?? "").trim() !== "")
+      .map(([campo, nombre]) => ({ nombre, cantidad: String(registro[campo]).trim() }));
+    return {
+      fecha: registro.fecha || "",
+      actividades,
+      productos,
+      observaciones: String(registro.novedades ?? registro.observaciones ?? "").trim()
+    };
+  }
+
+  function mostrarResultadoConsulta(visitas, origen, mensajeExtra) {
+    const contenedor = document.getElementById("resultadoConsultaVisitas");
+    contenedor.replaceChildren();
+    contenedor.hidden = false;
+
+    const encabezado = document.createElement("p");
+    encabezado.className = "note";
+    encabezado.textContent = visitas.length + " visita(s) encontrada(s) · " + origen;
+    contenedor.appendChild(encabezado);
+
+    if (mensajeExtra) {
+      const aviso = document.createElement("p");
+      aviso.className = "note";
+      aviso.textContent = mensajeExtra;
+      contenedor.appendChild(aviso);
+    }
+
+    if (!visitas.length) {
+      const vacio = document.createElement("p");
+      vacio.textContent = "No hay visitas guardadas para este cliente.";
+      contenedor.appendChild(vacio);
+      return;
+    }
+
+    visitas.forEach((visita, indice) => {
+      const tarjeta = document.createElement("article");
+      tarjeta.className = "consulta-visita";
+      const titulo = document.createElement("h3");
+      titulo.textContent = "Visita " + (indice + 1);
+      tarjeta.appendChild(titulo);
+
+      if (visita.fecha) {
+        const fecha = document.createElement("p");
+        const fechaObj = new Date(visita.fecha);
+        fecha.textContent = "Fecha: " +
+          (Number.isNaN(fechaObj.getTime())
+            ? visita.fecha
+            : [
+                fechaObj.getFullYear(),
+                String(fechaObj.getMonth() + 1).padStart(2, "0"),
+                String(fechaObj.getDate()).padStart(2, "0")
+              ].join("/") + " " + [
+                String(fechaObj.getHours()).padStart(2, "0"),
+                String(fechaObj.getMinutes()).padStart(2, "0"),
+                String(fechaObj.getSeconds()).padStart(2, "0")
+              ].join(":"));
+        tarjeta.appendChild(fecha);
+      }
+      if (visita.actividades && visita.actividades.length) {
+        const actividades = document.createElement("p");
+        actividades.textContent = "Actividades realizadas: " + visita.actividades.join(", ");
+        tarjeta.appendChild(actividades);
+      }
+      if (visita.productos && visita.productos.length) {
+        const productos = document.createElement("p");
+        productos.textContent = "Productos utilizados: " +
+          visita.productos.map(p => p.nombre + ": " + p.cantidad).join(" · ");
+        tarjeta.appendChild(productos);
+      }
+      if (visita.observaciones) {
+        const observaciones = document.createElement("p");
+        observaciones.textContent = "Observaciones: " + visita.observaciones;
+        tarjeta.appendChild(observaciones);
+      }
+      contenedor.appendChild(tarjeta);
+    });
+  }
+
+  async function consultarVisitasCliente() {
+    const boton = document.getElementById("btnConsultarVisitas");
+    const contenedor = document.getElementById("resultadoConsultaVisitas");
+    if (!contenedor.hidden) {
+      contenedor.hidden = true;
+      boton.textContent = "Consultar últimas 5 visitas";
+      return;
+    }
+
+    const cliente = campoCliente.value.trim();
+    if (!cliente) {
+      contenedor.replaceChildren();
+      contenedor.hidden = false;
+      contenedor.textContent = "Selecciona un cliente antes de consultar.";
+      boton.textContent = "Cerrar consulta";
+      return;
+    }
+
+    boton.disabled = true;
+    boton.textContent = "Consultando...";
+    try {
+      let visitas = [];
+      let origen = "Este dispositivo";
+      let aviso = "";
+
+      if (navigator.onLine && sessionTokenPWA) {
+        try {
+          const respuesta = await solicitarServidor({
+            accion: "consultarUltimasVisitas",
+            cliente: cliente,
+            sessionToken: sessionTokenPWA
+          });
+          if (!respuesta || !respuesta.ok || !Array.isArray(respuesta.visitas)) {
+            throw new Error(respuesta?.error || "Respuesta de consulta no válida.");
+          }
+          visitas = respuesta.visitas;
+          origen = "Nube";
+        } catch (errorNube) {
+          const registrosLocales = await obtenerTodas();
+          visitas = registrosLocales
+            .filter(r => normalizarNombreCliente(r.cliente) === normalizarNombreCliente(cliente))
+            .sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime())
+            .slice(0, 5)
+            .map(prepararVisitaConsulta);
+          aviso = "No se pudo acceder al historial en la nube; se muestran los registros locales. Detalle técnico: " + (errorNube?.message || String(errorNube));
+        }
+      } else {
+        const registrosLocales = await obtenerTodas();
+        visitas = registrosLocales
+          .filter(r => normalizarNombreCliente(r.cliente) === normalizarNombreCliente(cliente))
+          .sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime())
+          .slice(0, 5)
+          .map(prepararVisitaConsulta);
+        aviso = sessionTokenPWA
+          ? "Sin conexión a Internet. Se muestran las visitas guardadas en este dispositivo."
+          : "No hay una sesión activa para consultar la nube. Se muestran las visitas locales.";
+      }
+
+      mostrarResultadoConsulta(visitas.slice(0, 5), origen, aviso);
+    } catch (error) {
+      contenedor.replaceChildren();
+      contenedor.hidden = false;
+      contenedor.textContent = "No se pudo realizar la consulta: " + (error.message || String(error));
+    } finally {
+      boton.disabled = false;
+      boton.textContent = contenedor.hidden
+        ? "Consultar últimas 5 visitas"
+        : "Cerrar consulta";
+    }
+  }
+
+  document.getElementById("btnConsultarVisitas")
+    .addEventListener("click", consultarVisitasCliente);
 
   function guardarEnDB(registro) {
     return new Promise((resolve, reject) => {
@@ -430,83 +2659,123 @@ function convertirFotoBase64(archivo) {
 }
 
   
-async function subirFotoDrive(archivo) {
-  if (!archivo) return "";
 
-  const URL_SERVIDOR =
-    "https://script.google.com/macros/s/AKfycbx5DRgzkUa_MiV7AuiTL60NdDVqhvBOyIioUuSaKvAriLBYlA4_CrxfiKPmH6yPd3AD/exec";
+async function reservarIdFotoDrive() {
+  if (!sessionTokenPWA) {
+    throw new Error("La sesión venció. Identifícate nuevamente.");
+  }
+
+  const resultado = await solicitarServidor({
+    accion: "reservarIdFoto",
+    sessionToken: sessionTokenPWA
+  });
+
+  if (!resultado || !resultado.ok || !resultado.idArchivo) {
+    throw new Error(
+      resultado?.error ||
+      "El servidor no pudo reservar un identificador para la fotografía."
+    );
+  }
+
+  return resultado.idArchivo;
+}
+
+async function subirFotoDrive(archivo, idArchivo) {
+  if (!archivo) return "";
+  if (!sessionTokenPWA) throw new Error("La sesión venció. Identifícate nuevamente.");
+  if (!idArchivo) {
+    throw new Error("La fotografía no tiene un identificador reservado.");
+  }
 
   const datosBase64 = await convertirFotoBase64(archivo);
 
-  const respuesta = await fetch(URL_SERVIDOR, {
-    method: "POST",
-    headers: {
-      "Content-Type": "text/plain;charset=utf-8"
-    },
-    body: JSON.stringify({
-      accion: "guardarFoto",
-      datosBase64: datosBase64,
-      nombreOriginal: archivo.name,
-      tipoMime: archivo.type
-    })
+  const resultado = await solicitarServidor({
+    accion: "guardarFoto",
+    sessionToken: sessionTokenPWA,
+    idArchivo: idArchivo,
+    datosBase64: datosBase64,
+    nombreOriginal: archivo.name,
+    tipoMime: archivo.type
   });
 
-  const resultado = await respuesta.json();
-
-  if (!resultado.ok || !resultado.foto || !resultado.foto.enlace) {
-    throw new Error("El servidor no confirmó el guardado de la fotografía");
+  if (!resultado || !resultado.ok ||
+      !resultado.foto || !resultado.foto.enlace) {
+    throw new Error(
+      resultado?.error ||
+      "El servidor no confirmó el guardado de la fotografía."
+    );
   }
 
   return resultado.foto.enlace;
 }
    
   
+
 async function sincronizarPendientes() {
+  if (!sessionTokenPWA) {
+    const pendientes = await actualizarAvisoPendientes();
+    estado.textContent = pendientes
+      ? `Visita(s) guardada(s) localmente: ${pendientes} pendiente(s). Inicia sesión con Google para sincronizar cuando tengas Internet.`
+      : "Visita guardada localmente. Inicia sesión con Google para sincronizar cuando tengas Internet.";
+    return;
+  }
+
   if (sincronizacionEnCurso) return;
   sincronizacionEnCurso = true;
+
   try {
-  
-  if (!navigator.onLine) return;
+    if (!conexionDisponible) return;
 
-  const URL_SERVIDOR =
-    "https://script.google.com/macros/s/AKfycbx5DRgzkUa_MiV7AuiTL60NdDVqhvBOyIioUuSaKvAriLBYlA4_CrxfiKPmH6yPd3AD/exec";
+    const registros = await obtenerTodas();
 
-  const registros = await obtenerTodas();
+    const pendientes = registros
+      .filter(
+        registro => registro.estado === "Pendiente de sincronización"
+      )
+      .sort(
+        (a, b) =>
+          new Date(a.fecha).getTime() - new Date(b.fecha).getTime()
+      );
 
-  const pendientes = registros.filter(
-    registro => registro.estado === "Pendiente de sincronización"
-  );
+    for (let registro of pendientes) {
+      try {
+        const fotoMantenimiento =
+          registro.fotoMantenimiento || registro.foto || null;
 
-  for (let registro of pendientes) {
-    try {
-      // Recuperar compatibilidad con fotografías antiguas.
-      const fotoMantenimiento =
-        registro.fotoMantenimiento || registro.foto || null;
+        if (fotoMantenimiento && !registro.enlaceFotoMantenimiento) {
+          // Reservar y persistir el ID antes de iniciar la carga.
+          // Si Drive guarda la foto pero se pierde la respuesta, el reintento
+          // reutiliza este mismo ID y no crea una segunda copia.
+          if (!registro.idDriveFotoMantenimiento) {
+            registro.idDriveFotoMantenimiento = await reservarIdFotoDrive();
+            await guardarEnDB(registro);
+          }
 
-      // Subir la fotografía de mantenimiento si aún no tiene enlace.
-      if (fotoMantenimiento && !registro.enlaceFotoMantenimiento) {
-        const enlace = await subirFotoDrive(fotoMantenimiento);
+          const enlace = await subirFotoDrive(
+            fotoMantenimiento,
+            registro.idDriveFotoMantenimiento
+          );
+          registro.enlaceFotoMantenimiento = enlace;
+          await guardarEnDB(registro);
+        }
 
-        registro.enlaceFotoMantenimiento = enlace;
-        await guardarEnDB(registro);
-      }
+        if (registro.fotoNovedades && !registro.enlaceFotoNovedades) {
+          if (!registro.idDriveFotoNovedades) {
+            registro.idDriveFotoNovedades = await reservarIdFotoDrive();
+            await guardarEnDB(registro);
+          }
 
-      // Subir la fotografía de novedades si aún no tiene enlace.
-      if (registro.fotoNovedades && !registro.enlaceFotoNovedades) {
-        const enlace = await subirFotoDrive(registro.fotoNovedades);
+          const enlace = await subirFotoDrive(
+            registro.fotoNovedades,
+            registro.idDriveFotoNovedades
+          );
+          registro.enlaceFotoNovedades = enlace;
+          await guardarEnDB(registro);
+        }
 
-        registro.enlaceFotoNovedades = enlace;
-        await guardarEnDB(registro);
-      }
-
-      // Enviar la visita completa al servidor.
-      const respuesta = await fetch(URL_SERVIDOR, {
-        method: "POST",
-        headers: {
-          "Content-Type": "text/plain;charset=utf-8"
-        },
-        body: JSON.stringify({
+        const resultado = await solicitarServidor({
           accion: "guardarVisita",
+          sessionToken: sessionTokenPWA,
           visita: {
             id: registro.id,
             fecha: registro.fecha,
@@ -533,34 +2802,79 @@ async function sincronizarPendientes() {
             comparacionFechaFoto:
               registro.comparacionFechaFoto || "NO VERIFICABLE"
           }
-        })
-      });
+        });
 
-      const resultado = await respuesta.json();
+        if (!resultado || !resultado.ok || !resultado.guardado) {
+          throw new Error(
+            resultado?.error ||
+            "El servidor no confirmó el registro."
+          );
+        }
 
-      if (!resultado.ok || !resultado.guardado) {
-        throw new Error(
-          resultado.error || "El servidor no confirmó el registro"
+        await actualizarEstadoEnDB(
+          registro.id,
+          "Sincronizada"
         );
+
+      } catch (error) {
+        console.error(
+          "No se pudo sincronizar la visita " + registro.id,
+          error
+        );
+
+        const mensajeError = String(error && error.message ? error.message : error);
+        if (/La sesión (no está disponible|venció|no es válida)|La cuenta ya no está autorizada/i.test(mensajeError)) {
+          sessionTokenPWA = "";
+          localStorage.removeItem(CLAVE_SESION_PWA);
+          perfilSesion = null;
+          actualizarAvisoInicioSesion();
+          document.getElementById("btnCerrarSesion").hidden = true;
+          document.getElementById("autorizacionFotos").hidden = true;
+          document.getElementById("botonGoogle").hidden = false;
+          actualizarEstadoSesion("La sesión venció o fue revocada. Identifícate con Google para continuar.");
+          estadoUsuario.textContent = mensajeError;
+          inicializarGoogleIdentity();
+          await actualizarAvisoPendientes();
+          break;
+        } else {
+          // Informar al operador sin retirar ni alterar la visita pendiente.
+          estado.textContent =
+            "No se pudo sincronizar una visita. Sigue guardada en este dispositivo y pendiente de envío. " +
+            "La aplicación volverá a intentarlo cuando pueda comunicarse con el servidor.";
+        }
       }
-
-      await actualizarEstadoEnDB(
-        registro.id,
-        "Sincronizada"
-      );
-
-    } catch (error) {
-      console.error(
-        "No se pudo sincronizar la visita " + registro.id,
-        error
-      );
     }
-  }
 
- await mostrarRegistros();
-} finally {
-  sincronizacionEnCurso = false;
+    await mostrarRegistros();
+
+  } finally {
+    sincronizacionEnCurso = false;
+  }
 }
+
+// Reintenta visitas pendientes cada 30 segundos cuando hay conexión y sesión.
+// iOS puede suspender temporizadores en segundo plano; pageshow/visibilitychange
+// permiten reanudar el intento cuando la PWA vuelve al primer plano.
+async function intentarSincronizacionAutomatica() {
+  if (!db || !conexionDisponible || !sessionTokenPWA || autenticacionEnCurso || sincronizacionEnCurso) {
+    return;
+  }
+  try {
+    const registros = await obtenerTodas();
+    if (registros.some(registro => registro.estado === "Pendiente de sincronización")) {
+      await sincronizarPendientes();
+    }
+  } catch (error) {
+    console.error("No se pudo comprobar la cola de sincronización:", error);
+  }
+}
+
+function iniciarReintentosSincronizacion() {
+  if (intervaloReintentoSincronizacion !== null) return;
+  intervaloReintentoSincronizacion = setInterval(
+    intentarSincronizacionAutomatica,
+    30000
+  );
 }
   
   async function migrarRegistrosAntiguos() {
@@ -580,17 +2894,809 @@ async function sincronizarPendientes() {
     return migrados;
   }
 
-  window.addEventListener("online", () => {
-    sincronizarPendientes();
+  // Pantalla independiente de Fotografías y collage.
+  const mainApp = document.querySelector("main");
+  const seccionCollage = document.getElementById("seccionCollage");
+  const campoFechaDesdeCollage = document.getElementById("collageFechaDesde");
+  const campoFechaHastaCollage = document.getElementById("collageFechaHasta");
+  const campoOperadorCollage = document.getElementById("collageOperador");
+  const estadoCollage = document.getElementById("estadoCollage");
+  const galeriaCollage = document.getElementById("galeriaCollage");
+  const btnBuscarFotos = document.getElementById("btnBuscarFotos");
+  const btnGenerarCollage = document.getElementById("btnGenerarCollage");
+  const descargasCollage = document.getElementById("descargasCollage");
+  const visorCollage = document.getElementById("visorCollage");
+  const visorCollageViewport = document.getElementById("visorCollageViewport");
+  const visorCollageImagen = document.getElementById("visorCollageImagen");
+  const visorCollageContador = document.getElementById("visorCollageContador");
+  const visorCollageDetalle = document.getElementById("visorCollageDetalle");
+  const visorCollageEstadoOriginal = document.getElementById("visorCollageEstadoOriginal");
+  const btnCerrarVisorCollage = document.getElementById("btnCerrarVisorCollage");
+  const btnFotoAnteriorCollage = document.getElementById("btnFotoAnteriorCollage");
+  const btnFotoSiguienteCollage = document.getElementById("btnFotoSiguienteCollage");
+  let fotosParaCollage = [];
+  let busquedaCollageEnCurso = false;
+  const originalesCollageCache = new Map();
+  const originalesCollagePendientes = new Map();
+  const MAX_ORIGINALES_CACHE_COLLAGE = 3;
+  let solicitudOriginalVisorCollage = 0;
+
+  let indiceFotoVisorCollage = -1;
+  let posicionScrollAntesVisorCollage = 0;
+  let overflowBodyAntesVisorCollage = "";
+  let elementoEnfocadoAntesVisorCollage = null;
+  let escalaVisorCollage = 1;
+  let desplazamientoXVisorCollage = 0;
+  let desplazamientoYVisorCollage = 0;
+  const punterosVisorCollage = new Map();
+  let modoGestoVisorCollage = "";
+  let inicioGestoVisorCollage = null;
+  let distanciaInicialPinzaVisorCollage = 0;
+  let escalaInicialPinzaVisorCollage = 1;
+
+  function fechaLocalInputCollage() {
+    const hoy = new Date();
+    return hoy.getFullYear() + "-" +
+      String(hoy.getMonth() + 1).padStart(2, "0") + "-" +
+      String(hoy.getDate()).padStart(2, "0");
+  }
+
+  let operadoresCollageCargados = false;
+  let cargaOperadoresCollageEnCurso = false;
+
+  async function cargarOperadoresCollage() {
+    if (operadoresCollageCargados || cargaOperadoresCollageEnCurso) return;
+    if (!sessionTokenPWA) {
+      estadoCollage.textContent = "Inicia sesión con Google para cargar los operadores.";
+      return;
+    }
+    cargaOperadoresCollageEnCurso = true;
+    try {
+      const resultado = await solicitarServidor({
+        accion: "listarOperadoresCollage",
+        sessionToken: sessionTokenPWA
+      });
+      if (!resultado || !resultado.ok) {
+        throw new Error(resultado?.error || "No se pudo cargar la lista de operadores.");
+      }
+      const seleccionActual = campoOperadorCollage.value;
+      campoOperadorCollage.replaceChildren();
+      const opcionTodos = document.createElement("option");
+      opcionTodos.value = "";
+      opcionTodos.textContent = "Todos";
+      campoOperadorCollage.appendChild(opcionTodos);
+      (resultado.operadores || []).forEach(nombre => {
+        const opcion = document.createElement("option");
+        opcion.value = nombre;
+        opcion.textContent = nombre;
+        campoOperadorCollage.appendChild(opcion);
+      });
+      campoOperadorCollage.value =
+        Array.from(campoOperadorCollage.options).some(opcion => opcion.value === seleccionActual)
+          ? seleccionActual
+          : "";
+      operadoresCollageCargados = true;
+    } catch (error) {
+      estadoCollage.textContent = error.message || "No se pudo cargar la lista de operadores.";
+    } finally {
+      cargaOperadoresCollageEnCurso = false;
+    }
+  }
+
+  const hoyCollage = fechaLocalInputCollage();
+  campoFechaDesdeCollage.value = hoyCollage;
+  campoFechaHastaCollage.value = hoyCollage;
+
+  document.getElementById("btnAbrirCollage").addEventListener("click", () => {
+    mainApp.classList.add("modo-collage");
+    seccionCollage.hidden = false;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    cargarOperadoresCollage();
+  });
+
+  document.getElementById("btnVolverMantenimiento").addEventListener("click", () => {
+    mainApp.classList.remove("modo-collage");
+    seccionCollage.hidden = true;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  function aplicarTransformacionVisorCollage() {
+    visorCollageImagen.style.transform =
+      "translate3d(" + desplazamientoXVisorCollage + "px, " +
+      desplazamientoYVisorCollage + "px, 0) scale(" + escalaVisorCollage + ")";
+  }
+
+  function reiniciarZoomVisorCollage() {
+    escalaVisorCollage = 1;
+    desplazamientoXVisorCollage = 0;
+    desplazamientoYVisorCollage = 0;
+    aplicarTransformacionVisorCollage();
+  }
+
+  function esSolicitudOriginalVisorVigente(numeroSolicitud, indice, foto) {
+    return !visorCollage.hidden &&
+      solicitudOriginalVisorCollage === numeroSolicitud &&
+      indiceFotoVisorCollage === indice &&
+      fotosParaCollage[indice] === foto;
+  }
+
+  async function cargarOriginalVisorCollage(foto, indice, numeroSolicitud) {
+    if (!foto || !foto.id) return;
+
+    if (!sessionTokenPWA) {
+      if (esSolicitudOriginalVisorVigente(numeroSolicitud, indice, foto)) {
+        visorCollageEstadoOriginal.textContent =
+          "Inicia sesión para recuperar la fotografía original. Se muestra la miniatura.";
+      }
+      return;
+    }
+
+    try {
+      const id = String(foto.id);
+      let dataUrl = originalesCollageCache.get(id);
+
+      if (dataUrl) {
+        // Actualizar el orden de uso para conservar en memoria las tres
+        // fotografías originales más recientes.
+        originalesCollageCache.delete(id);
+        originalesCollageCache.set(id, dataUrl);
+      } else {
+        let promesa = originalesCollagePendientes.get(id);
+
+        if (!promesa) {
+          promesa = solicitarServidor({
+            accion: "obtenerFotoOriginalCollage",
+            sessionToken: sessionTokenPWA,
+            id: id
+          }).then(resultado => {
+            if (!resultado || !resultado.ok || !resultado.base64) {
+              throw new Error(
+                resultado?.error || "El servidor no devolvió la fotografía original."
+              );
+            }
+
+            const mime = String(resultado.mime || "").toLowerCase();
+            const tiposCompatibles = [
+              "image/jpeg", "image/png", "image/webp", "image/gif"
+            ];
+            if (!tiposCompatibles.includes(mime)) {
+              throw new Error(
+                "El formato original (" + (mime || "desconocido") +
+                ") no es compatible con la vista del navegador."
+              );
+            }
+
+            return "data:" + mime + ";base64," + resultado.base64;
+          });
+
+          originalesCollagePendientes.set(id, promesa);
+        }
+
+        try {
+          dataUrl = await promesa;
+        } finally {
+          if (originalesCollagePendientes.get(id) === promesa) {
+            originalesCollagePendientes.delete(id);
+          }
+        }
+
+        originalesCollageCache.set(id, dataUrl);
+        while (originalesCollageCache.size > MAX_ORIGINALES_CACHE_COLLAGE) {
+          const idMasAntiguo = originalesCollageCache.keys().next().value;
+          originalesCollageCache.delete(idMasAntiguo);
+        }
+      }
+
+      if (!esSolicitudOriginalVisorVigente(numeroSolicitud, indice, foto)) {
+        return;
+      }
+
+      visorCollageImagen.src = dataUrl;
+      visorCollageEstadoOriginal.textContent = "Fotografía original cargada.";
+    } catch (error) {
+      console.warn("No se pudo cargar la fotografía original:", error);
+      if (esSolicitudOriginalVisorVigente(numeroSolicitud, indice, foto)) {
+        const mensaje = String(error && error.message ? error.message : error);
+        visorCollageEstadoOriginal.textContent =
+          "No se pudo cargar el original; se mantiene la miniatura. " + mensaje;
+      }
+    }
+  }
+
+  function actualizarContenidoVisorCollage() {
+    const foto = fotosParaCollage[indiceFotoVisorCollage];
+    if (!foto) return;
+
+    const numeroSolicitud = ++solicitudOriginalVisorCollage;
+    visorCollageImagen.src = foto.dataUrl;
+    visorCollageEstadoOriginal.textContent = "Cargando fotografía original...";
+    visorCollageImagen.alt = (foto.cliente || "Cliente") + " — " +
+      (foto.tipo || "Fotografía");
+    visorCollageContador.textContent =
+      (indiceFotoVisorCollage + 1) + " de " + fotosParaCollage.length;
+
+    visorCollageDetalle.textContent =
+      formatearFechaTipoFotoCollage(foto);
+
+    btnFotoAnteriorCollage.disabled = indiceFotoVisorCollage <= 0;
+    btnFotoSiguienteCollage.disabled =
+      indiceFotoVisorCollage >= fotosParaCollage.length - 1;
+    reiniciarZoomVisorCollage();
+
+    cargarOriginalVisorCollage(foto, indiceFotoVisorCollage, numeroSolicitud);
+  }
+
+  function abrirVisorCollage(indice) {
+    if (indice < 0 || indice >= fotosParaCollage.length) return;
+
+    posicionScrollAntesVisorCollage = window.scrollY;
+    overflowBodyAntesVisorCollage = document.body.style.overflow;
+    elementoEnfocadoAntesVisorCollage = document.activeElement;
+    indiceFotoVisorCollage = indice;
+    visorCollage.hidden = false;
+    document.body.style.overflow = "hidden";
+    actualizarContenidoVisorCollage();
+    btnCerrarVisorCollage.focus({ preventScroll: true });
+  }
+
+  function cerrarVisorCollage() {
+    if (visorCollage.hidden) return;
+
+    visorCollage.hidden = true;
+    solicitudOriginalVisorCollage++;
+    visorCollageEstadoOriginal.textContent = "";
+    document.body.style.overflow = overflowBodyAntesVisorCollage;
+    punterosVisorCollage.clear();
+    modoGestoVisorCollage = "";
+    indiceFotoVisorCollage = -1;
+
+    requestAnimationFrame(() => {
+      window.scrollTo(0, posicionScrollAntesVisorCollage);
+      if (
+        elementoEnfocadoAntesVisorCollage &&
+        elementoEnfocadoAntesVisorCollage.isConnected &&
+        typeof elementoEnfocadoAntesVisorCollage.focus === "function"
+      ) {
+        elementoEnfocadoAntesVisorCollage.focus({ preventScroll: true });
+      }
+    });
+  }
+
+  function cambiarFotoVisorCollage(direccion) {
+    const nuevoIndice = indiceFotoVisorCollage + direccion;
+    if (nuevoIndice < 0 || nuevoIndice >= fotosParaCollage.length) return;
+    indiceFotoVisorCollage = nuevoIndice;
+    actualizarContenidoVisorCollage();
+  }
+
+  function distanciaPunterosVisorCollage() {
+    const puntos = Array.from(punterosVisorCollage.values());
+    if (puntos.length < 2) return 0;
+    const dx = puntos[0].x - puntos[1].x;
+    const dy = puntos[0].y - puntos[1].y;
+    return Math.hypot(dx, dy);
+  }
+
+  function limitarDesplazamientoVisorCollage() {
+    const ancho = visorCollageViewport.clientWidth;
+    const alto = visorCollageViewport.clientHeight;
+    const limiteX = Math.max(0, ancho * (escalaVisorCollage - 1) / 2);
+    const limiteY = Math.max(0, alto * (escalaVisorCollage - 1) / 2);
+    desplazamientoXVisorCollage = Math.max(
+      -limiteX, Math.min(limiteX, desplazamientoXVisorCollage)
+    );
+    desplazamientoYVisorCollage = Math.max(
+      -limiteY, Math.min(limiteY, desplazamientoYVisorCollage)
+    );
+  }
+
+  function obtenerMarcaTipoFotoCollage(foto) {
+    const tipo = String(foto?.tipo || "").trim().toLowerCase();
+    if (tipo.includes("mantenimiento")) return "M";
+    if (tipo.includes("novedad")) return "N";
+    return "";
+  }
+
+  function formatearFechaTipoFotoCollage(foto) {
+    const fecha = String(foto?.fecha || "").trim();
+    const marca = obtenerMarcaTipoFotoCollage(foto);
+    const cliente = String(foto?.cliente || "").trim();
+    const operador = String(foto?.operador || "").trim();
+    const perfilActual = String(perfilSesion?.perfil || "").trim().toLowerCase();
+    const puedeVerificarFecha =
+      perfilActual === "supervisor" || perfilActual === "administrador";
+    const estadoVerificacion = String(foto?.verificacionFechaFoto || "").trim();
+    const operadorConVerificacion = puedeVerificarFecha
+      ? operador + (estadoVerificacion === "COINCIDE" ? " ✅" : " ❌")
+      : operador;
+    return [
+      [fecha, marca ? "(" + marca + ")" : ""].filter(Boolean).join(" "),
+      cliente,
+      operadorConVerificacion
+    ].filter(Boolean).join("\n");
+  }
+
+  function crearTarjetaFotoCollage(foto) {
+    const tarjeta = document.createElement("article");
+    tarjeta.className = "collage-foto";
+
+    const imagen = document.createElement("img");
+    imagen.src = foto.dataUrl;
+    imagen.alt = "Fotografía " + (foto.tipo || "");
+    imagen.tabIndex = 0;
+    imagen.setAttribute("role", "button");
+    imagen.setAttribute("aria-label", "Ampliar fotografía");
+    imagen.title = "Toca para ampliar";
+    imagen.addEventListener("click", () => {
+      abrirVisorCollage(fotosParaCollage.indexOf(foto));
+    });
+    imagen.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        abrirVisorCollage(fotosParaCollage.indexOf(foto));
+      }
+    });
+
+    const fecha = String(foto?.fecha || "").trim();
+    const marca = obtenerMarcaTipoFotoCollage(foto);
+    const cliente = String(foto?.cliente || "").trim();
+    const operador = String(foto?.operador || "").trim();
+    const perfilActual = String(perfilSesion?.perfil || "").trim().toLowerCase();
+    const puedeVerificarFecha =
+      perfilActual === "supervisor" || perfilActual === "administrador";
+    const estadoVerificacion = String(foto?.verificacionFechaFoto || "").trim();
+    const operadorConVerificacion = puedeVerificarFecha
+      ? operador + (estadoVerificacion === "COINCIDE" ? " ✅" : " ❌")
+      : operador;
+
+    const detalleFecha = document.createElement("p");
+    detalleFecha.textContent = [
+      [fecha, marca ? "(" + marca + ")" : ""].filter(Boolean).join(" "),
+      cliente
+    ].filter(Boolean).join("\n");
+
+    const detalleOperador = document.createElement("p");
+    detalleOperador.textContent = operadorConVerificacion;
+
+    const pie = document.createElement("div");
+    pie.className = "collage-pie-tarjeta";
+
+    const botonCompartir = document.createElement("button");
+    botonCompartir.type = "button";
+    botonCompartir.className = "collage-compartir";
+    botonCompartir.setAttribute("aria-label", "Compartir fotografía");
+    botonCompartir.title = "Compartir fotografía";
+    botonCompartir.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"></path></svg>';
+    botonCompartir.addEventListener("click", async event => {
+      event.stopPropagation();
+      await compartirMiniaturaCollage(foto);
+    });
+
+    pie.append(detalleOperador, botonCompartir);
+    tarjeta.append(imagen, detalleFecha, pie);
+    galeriaCollage.appendChild(tarjeta);
+  }
+
+  async function compartirMiniaturaCollage(foto) {
+    try {
+      if (!navigator.share || typeof File === "undefined") {
+        throw new Error("Este navegador no permite compartir archivos desde la aplicación.");
+      }
+
+      const respuesta = await fetch(foto.dataUrl);
+      const blob = await respuesta.blob();
+      const mime = blob.type || "image/jpeg";
+      const extension = mime === "image/png" ? ".png" : ".jpg";
+      const tipo = String(foto.tipo || "foto").replace(/[^a-z0-9_-]/gi, "-");
+      const archivo = new File(
+        [blob],
+        "fotografia-" + tipo + extension,
+        { type: mime }
+      );
+
+      if (navigator.canShare && !navigator.canShare({ files: [archivo] })) {
+        throw new Error("Este dispositivo no admite compartir esta fotografía como archivo.");
+      }
+
+      const titulo = "Fotografía de " + String(foto.cliente || "visita");
+      const texto = [
+        titulo,
+        String(foto.tipo || ""),
+        String(foto.fecha || ""),
+        String(foto.operador || "")
+      ].filter(Boolean).join(" · ");
+
+      await navigator.share({ files: [archivo], title: titulo, text: texto });
+    } catch (error) {
+      if (error && error.name === "AbortError") return;
+      console.warn("No se pudo compartir la fotografía:", error);
+      estadoCollage.textContent =
+        "No se pudo abrir el menú de compartir: " + (error.message || String(error));
+    }
+  }
+
+  btnCerrarVisorCollage.addEventListener("click", cerrarVisorCollage);
+  btnFotoAnteriorCollage.addEventListener("click", () => {
+    cambiarFotoVisorCollage(-1);
+  });
+  btnFotoSiguienteCollage.addEventListener("click", () => {
+    cambiarFotoVisorCollage(1);
+  });
+
+  visorCollage.addEventListener("click", event => {
+    if (event.target === visorCollage) cerrarVisorCollage();
+  });
+
+  document.addEventListener("keydown", event => {
+    if (visorCollage.hidden) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      cerrarVisorCollage();
+    } else if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      cambiarFotoVisorCollage(-1);
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      cambiarFotoVisorCollage(1);
+    }
+  });
+
+  visorCollageViewport.addEventListener("pointerdown", event => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    visorCollageViewport.setPointerCapture(event.pointerId);
+    punterosVisorCollage.set(event.pointerId, {
+      x: event.clientX,
+      y: event.clientY
+    });
+
+    if (punterosVisorCollage.size === 1) {
+      modoGestoVisorCollage = escalaVisorCollage > 1 ? "pan" : "deslizar";
+      inicioGestoVisorCollage = {
+        x: event.clientX,
+        y: event.clientY,
+        desplazamientoX: desplazamientoXVisorCollage,
+        desplazamientoY: desplazamientoYVisorCollage
+      };
+    } else if (punterosVisorCollage.size === 2) {
+      modoGestoVisorCollage = "pinza";
+      distanciaInicialPinzaVisorCollage = distanciaPunterosVisorCollage();
+      escalaInicialPinzaVisorCollage = escalaVisorCollage;
+      inicioGestoVisorCollage = null;
+    }
+  });
+
+  visorCollageViewport.addEventListener("pointermove", event => {
+    if (!punterosVisorCollage.has(event.pointerId)) return;
+    punterosVisorCollage.set(event.pointerId, {
+      x: event.clientX,
+      y: event.clientY
+    });
+
+    if (
+      modoGestoVisorCollage === "pinza" &&
+      punterosVisorCollage.size >= 2
+    ) {
+      const distanciaActual = distanciaPunterosVisorCollage();
+      if (distanciaInicialPinzaVisorCollage > 0) {
+        escalaVisorCollage = Math.max(1, Math.min(
+          4,
+          escalaInicialPinzaVisorCollage *
+            distanciaActual / distanciaInicialPinzaVisorCollage
+        ));
+        if (escalaVisorCollage === 1) {
+          desplazamientoXVisorCollage = 0;
+          desplazamientoYVisorCollage = 0;
+        }
+        limitarDesplazamientoVisorCollage();
+        aplicarTransformacionVisorCollage();
+      }
+    } else if (
+      modoGestoVisorCollage === "pan" &&
+      punterosVisorCollage.size === 1 &&
+      inicioGestoVisorCollage
+    ) {
+      desplazamientoXVisorCollage =
+        inicioGestoVisorCollage.desplazamientoX +
+        event.clientX - inicioGestoVisorCollage.x;
+      desplazamientoYVisorCollage =
+        inicioGestoVisorCollage.desplazamientoY +
+        event.clientY - inicioGestoVisorCollage.y;
+      limitarDesplazamientoVisorCollage();
+      aplicarTransformacionVisorCollage();
+    }
+  });
+
+  function finalizarGestoVisorCollage(event, permitirDeslizar) {
+    if (!punterosVisorCollage.has(event.pointerId)) return;
+
+    if (
+      permitirDeslizar &&
+      modoGestoVisorCollage === "deslizar" &&
+      punterosVisorCollage.size === 1 &&
+      inicioGestoVisorCollage &&
+      escalaVisorCollage === 1
+    ) {
+      const dx = event.clientX - inicioGestoVisorCollage.x;
+      const dy = event.clientY - inicioGestoVisorCollage.y;
+      if (Math.abs(dx) > 65 && Math.abs(dy) < 90) {
+        cambiarFotoVisorCollage(dx < 0 ? 1 : -1);
+      }
+    }
+
+    punterosVisorCollage.delete(event.pointerId);
+    if (punterosVisorCollage.size === 0) {
+      modoGestoVisorCollage = "";
+      inicioGestoVisorCollage = null;
+    }
+  }
+
+  visorCollageViewport.addEventListener("pointerup", event => {
+    finalizarGestoVisorCollage(event, true);
+  });
+  visorCollageViewport.addEventListener("pointercancel", event => {
+    finalizarGestoVisorCollage(event, false);
+  });
+  visorCollageViewport.addEventListener("lostpointercapture", event => {
+    finalizarGestoVisorCollage(event, false);
+  });
+
+  visorCollageViewport.addEventListener("wheel", event => {
+    if (!event.ctrlKey && !event.metaKey) return;
+    event.preventDefault();
+    escalaVisorCollage = Math.max(
+      1,
+      Math.min(4, escalaVisorCollage + (event.deltaY < 0 ? 0.15 : -0.15))
+    );
+    if (escalaVisorCollage === 1) {
+      desplazamientoXVisorCollage = 0;
+      desplazamientoYVisorCollage = 0;
+    }
+    limitarDesplazamientoVisorCollage();
+    aplicarTransformacionVisorCollage();
+  }, { passive: false });
+
+  btnBuscarFotos.addEventListener("click", async () => {
+    if (busquedaCollageEnCurso) return;
+    if (!sessionTokenPWA) {
+      estadoCollage.textContent = "Inicia sesión con Google desde la pantalla de mantenimiento antes de buscar fotografías.";
+      return;
+    }
+
+    const fechaDesde = campoFechaDesdeCollage.value;
+    const fechaHasta = campoFechaHastaCollage.value;
+    if (!fechaDesde || !fechaHasta || fechaHasta < fechaDesde) {
+      estadoCollage.textContent = "Revisa las fechas. La fecha final no puede ser anterior a la inicial.";
+      return;
+    }
+
+    busquedaCollageEnCurso = true;
+    btnBuscarFotos.disabled = true;
+    btnGenerarCollage.hidden = true;
+    galeriaCollage.replaceChildren();
+    descargasCollage.replaceChildren();
+    fotosParaCollage = [];
+    originalesCollageCache.clear();
+
+    try {
+      estadoCollage.textContent = "Buscando visitas y fotografías...";
+      const resultado = await solicitarServidor({
+        accion: "buscarFotosCollage",
+        sessionToken: sessionTokenPWA,
+        fechaDesde: fechaDesde,
+        fechaHasta: fechaHasta,
+        operador: campoOperadorCollage.value
+      });
+
+      if (!resultado || !resultado.ok) {
+        throw new Error(resultado?.error || "No se pudo consultar el historial de fotografías.");
+      }
+
+      const fotos = resultado.fotos || [];
+      if (!fotos.length) {
+        estadoCollage.textContent = "Se encontraron 0 fotografías para los filtros seleccionados.";
+        return;
+      }
+
+      estadoCollage.textContent = "Se encontraron " + fotos.length +
+        " fotografías. Cargando miniaturas...";
+      let erroresMiniatura = 0;
+
+      // Se descargan grupos pequeños para evitar respuestas demasiado grandes.
+      for (let inicio = 0; inicio < fotos.length; inicio += 6) {
+        const grupo = fotos.slice(inicio, inicio + 6);
+        const respuestaGrupo = await solicitarServidor({
+          accion: "obtenerMiniaturasCollage",
+          sessionToken: sessionTokenPWA,
+          ids: grupo.map(foto => foto.id)
+        });
+
+        if (!respuestaGrupo || !respuestaGrupo.ok) {
+          throw new Error(respuestaGrupo?.error || "No se pudieron recuperar las miniaturas.");
+        }
+
+        const porId = new Map((respuestaGrupo.miniaturas || []).map(item => [item.id, item]));
+        grupo.forEach(foto => {
+          const miniatura = porId.get(foto.id);
+          if (!miniatura || !miniatura.ok || !miniatura.base64) {
+            erroresMiniatura++;
+            return;
+          }
+          const lista = fotos.filter(item => item.id === foto.id);
+          // Un archivo puede aparecer en más de una fila; conservar cada registro.
+          const fotoLista = lista.find(item =>
+            item.fecha === foto.fecha && item.cliente === foto.cliente &&
+            item.tipo === foto.tipo && item.operador === foto.operador
+          ) || foto;
+          const fotoListaConImagen = {
+            ...fotoLista,
+            dataUrl: "data:" + (miniatura.mime || "image/jpeg") +
+              ";base64," + miniatura.base64
+          };
+          fotosParaCollage.push(fotoListaConImagen);
+          crearTarjetaFotoCollage(fotoListaConImagen);
+        });
+
+        estadoCollage.textContent = "Miniaturas cargadas: " +
+          Math.min(inicio + grupo.length, fotos.length) + " de " + fotos.length +
+          (erroresMiniatura ? " · No disponibles: " + erroresMiniatura : "");
+      }
+
+      if (fotosParaCollage.length) {
+        btnGenerarCollage.hidden = false;
+        estadoCollage.textContent = "Fotografías encontradas: " + fotos.length +
+          " · Miniaturas disponibles: " + fotosParaCollage.length +
+          (erroresMiniatura ? " · No disponibles: " + erroresMiniatura : "") +
+          ". Puedes generar el collage.";
+      } else {
+        estadoCollage.textContent = "Se encontraron " + fotos.length +
+          " fotografías, pero Drive no proporcionó miniaturas utilizables.";
+      }
+    } catch (error) {
+      estadoCollage.textContent = "Error: " + (error.message || String(error));
+    } finally {
+      busquedaCollageEnCurso = false;
+      btnBuscarFotos.disabled = false;
+    }
+  });
+
+  btnGenerarCollage.addEventListener("click", async () => {
+    if (!fotosParaCollage.length) return;
+    btnGenerarCollage.disabled = true;
+    descargasCollage.replaceChildren();
+    estadoCollage.textContent = "Preparando el collage en este dispositivo...";
+
+    try {
+      const porPagina = 60;
+      const totalPaginas = Math.ceil(fotosParaCollage.length / porPagina);
+
+      for (let pagina = 0; pagina < totalPaginas; pagina++) {
+        const grupo = fotosParaCollage.slice(
+          pagina * porPagina,
+          (pagina + 1) * porPagina
+        );
+        const columnas = 3;
+        const anchoCelda = 400;
+        const altoCelda = 320;
+        const filas = Math.ceil(grupo.length / columnas);
+        const canvas = document.createElement("canvas");
+        canvas.width = columnas * anchoCelda;
+        canvas.height = filas * altoCelda;
+        const contexto = canvas.getContext("2d");
+        contexto.fillStyle = "#ffffff";
+        contexto.fillRect(0, 0, canvas.width, canvas.height);
+        contexto.textAlign = "left";
+        contexto.fillStyle = "#172033";
+
+        for (let i = 0; i < grupo.length; i++) {
+          const foto = grupo[i];
+          const imagen = new Image();
+          imagen.src = foto.dataUrl;
+          await imagen.decode();
+
+          const x = (i % columnas) * anchoCelda;
+          const y = Math.floor(i / columnas) * altoCelda;
+          const maxAncho = 372;
+          const maxAlto = 250;
+          const escala = Math.min(maxAncho / imagen.width, maxAlto / imagen.height);
+          const ancho = imagen.width * escala;
+          const alto = imagen.height * escala;
+          contexto.fillStyle = "#f1f5f9";
+          contexto.fillRect(x + 14, y + 12, 372, 252);
+          contexto.drawImage(
+            imagen,
+            x + (anchoCelda - ancho) / 2,
+            y + 12 + (maxAlto - alto) / 2,
+            ancho,
+            alto
+          );
+          contexto.fillStyle = "#172033";
+          contexto.font = "bold 18px Arial";
+          contexto.fillText(
+            (foto.cliente || "Sin cliente").slice(0, 34),
+            x + 14,
+            y + 286,
+            372
+          );
+          contexto.font = "15px Arial";
+          contexto.fillText(
+            foto.fecha + (foto.tipo && foto.tipo !== "Mantenimiento" ? " · " + foto.tipo : ""),
+            x + 14,
+            y + 309,
+            372
+          );
+        }
+
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.9));
+        if (!blob) throw new Error("El dispositivo no pudo crear la imagen del collage.");
+        const url = URL.createObjectURL(blob);
+        const enlace = document.createElement("a");
+        enlace.href = url;
+        enlace.download = totalPaginas === 1
+          ? "collage-fotografias.jpg"
+          : "collage-fotografias-" + (pagina + 1) + "-de-" + totalPaginas + ".jpg";
+        enlace.textContent = "Guardar collage " + (pagina + 1) +
+          " de " + totalPaginas + " (" + grupo.length + " fotografías)";
+        descargasCollage.appendChild(enlace);
+      }
+
+      estadoCollage.textContent = totalPaginas === 1
+        ? "Collage generado. Pulsa el enlace para guardarlo en tu dispositivo."
+        : "Se generaron " + totalPaginas +
+          " partes para incluir todas las fotografías. Guarda cada una con sus enlaces.";
+    } catch (error) {
+      estadoCollage.textContent = "No se pudo generar el collage: " +
+        (error.message || String(error));
+    } finally {
+      btnGenerarCollage.disabled = false;
+    }
+  });
+
+  window.addEventListener("load", () => {
+    if (db && !sessionTokenPWA) inicializarGoogleIdentity();
+  });
+  window.addEventListener("offline", async () => {
+    conexionDisponible = false;
+    actualizarEstadoConexion();
+    if (db) await actualizarAvisoPendientes();
+    iniciarComprobacionConexion();
   });
   
   
 async function mostrarRegistros() {
   lista.replaceChildren();
 
-  const registros = (await obtenerTodas()).sort(
-    (a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime()
-  );
+  // Mostrar las visitas del día local actual y conservar siempre
+  // todas las que sigan pendientes de sincronización, sin importar su fecha.
+  const ahora = new Date();
+  const inicioDia = new Date(
+    ahora.getFullYear(),
+    ahora.getMonth(),
+    ahora.getDate()
+  ).getTime();
+  const inicioManana = new Date(
+    ahora.getFullYear(),
+    ahora.getMonth(),
+    ahora.getDate() + 1
+  ).getTime();
+
+  const registros = (await obtenerTodas())
+    .filter(registro => {
+      const fechaRegistro = new Date(registro.fecha).getTime();
+      const pendiente =
+        registro.estado === "Pendiente de sincronización";
+      const registradoHoy =
+        Number.isFinite(fechaRegistro) &&
+        fechaRegistro >= inicioDia &&
+        fechaRegistro < inicioManana;
+
+      return pendiente || registradoHoy;
+    })
+    .sort((a, b) => {
+      const fechaA = new Date(a.fecha).getTime();
+      const fechaB = new Date(b.fecha).getTime();
+      return (Number.isFinite(fechaB) ? fechaB : 0) -
+        (Number.isFinite(fechaA) ? fechaA : 0);
+    });
 
   if (registros.length === 0) {
     const li = document.createElement("li");
@@ -610,16 +3716,23 @@ async function mostrarRegistros() {
     const tieneFotoNovedades =
       registro.fotoNovedades instanceof Blob;
 
-    const estadoFoto = registro.comparacionFechaFoto
-      ? ` — Fecha foto: ${registro.comparacionFechaFoto}`
-      : "";
+    const estadoVisita = registro.estado || "Estado no disponible";
 
-    li.textContent =
-      `${registro.cliente} — ${registro.tipo} — ${fecha} — ` +
-      `${registro.estado}` +
-      `${tieneFotoMantenimiento ? " — Foto mantenimiento guardada" : ""}` +
-      `${tieneFotoNovedades ? " — Foto novedades guardada" : ""}` +
-      estadoFoto;
+    li.appendChild(document.createTextNode(
+      registro.cliente + " — " + registro.tipo + " — " + fecha + " — "
+    ));
+
+    const etiquetaEstado = document.createElement("span");
+    etiquetaEstado.textContent = estadoVisita;
+    if (estadoVisita === "Pendiente de sincronización") {
+      etiquetaEstado.className = "estado-pendiente";
+    }
+    li.appendChild(etiquetaEstado);
+
+    li.appendChild(document.createTextNode(
+      (tieneFotoMantenimiento ? " — Foto mantenimiento guardada" : "") +
+      (tieneFotoNovedades ? " — Foto novedades guardada" : "")
+    ));
 
     lista.appendChild(li);
   });
@@ -669,8 +3782,141 @@ async function mostrarRegistros() {
     campo.addEventListener("blur", () => validarCantidad(campo));
   });
 
+  let fotoMantenimientoSeleccionada = null;
+  let fotoNovedadesSeleccionada = null;
+
+  async function guardarCopiaEnDispositivo(archivo, tipo) {
+    if (!archivo) return;
+
+    const nombreArchivo = archivo.name || (
+      "foto-" + tipo + "-" + Date.now() + ".jpg"
+    );
+    const archivoCompartir = archivo instanceof File
+      ? archivo
+      : new File([archivo], nombreArchivo, {
+          type: archivo.type || "image/jpeg"
+        });
+    const esAndroid = /Android/i.test(navigator.userAgent || "");
+
+    try {
+      // En Android, evitar el menú Compartir: Chrome y otros navegadores
+      // descargan el JPG directamente a la carpeta Descargas.
+      // En iPhone se conserva el flujo de compartir que ya fue probado.
+      if (
+        !esAndroid &&
+        navigator.share &&
+        (!navigator.canShare || navigator.canShare({ files: [archivoCompartir] }))
+      ) {
+        await navigator.share({
+          files: [archivoCompartir],
+          title: "Foto de " + tipo
+        });
+        const botonGuardar = document.getElementById(
+          tipo === "mantenimiento"
+            ? "guardarFotoMantenimiento"
+            : "guardarFotoNovedades"
+        );
+        if (botonGuardar) botonGuardar.hidden = true;
+        estado.textContent =
+          "Se completó la acción de compartir la fotografía.";
+        return;
+      }
+
+      const url = URL.createObjectURL(archivoCompartir);
+      const enlace = document.createElement("a");
+      enlace.href = url;
+      enlace.download = nombreArchivo;
+      enlace.style.display = "none";
+      document.body.appendChild(enlace);
+      enlace.click();
+      enlace.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      const botonGuardar = document.getElementById(
+        tipo === "mantenimiento"
+          ? "guardarFotoMantenimiento"
+          : "guardarFotoNovedades"
+      );
+      if (botonGuardar) botonGuardar.hidden = true;
+      estado.textContent = esAndroid
+        ? "Se inició la descarga de la fotografía. Búscala en Descargas; desde allí puedes abrirla o moverla a la Galería."
+        : "Se inició la descarga de la fotografía. Si no aparece en el carrete, búscala en Descargas y guárdala desde allí.";
+    } catch (error) {
+      if (error && error.name === "AbortError") return;
+      console.warn("No se pudo guardar la copia de la fotografía:", error);
+      estado.textContent =
+        "No se pudo guardar la copia de la foto. La imagen original sigue seleccionada para el registro.";
+    }
+  }
+
+  function configurarSelectorFoto(tipo) {
+    const campo = document.getElementById(tipo === "mantenimiento"
+      ? "fotoMantenimiento" : "fotoNovedades");
+    const campoCamara = document.getElementById(tipo === "mantenimiento"
+      ? "fotoMantenimientoCamara" : "fotoNovedadesCamara");
+    const nombre = document.getElementById(tipo === "mantenimiento"
+      ? "nombreFotoMantenimiento" : "nombreFotoNovedades");
+    const botonCamara = document.getElementById(tipo === "mantenimiento"
+      ? "tomarFotoMantenimiento" : "tomarFotoNovedades");
+    const botonGaleria = document.getElementById(tipo === "mantenimiento"
+      ? "elegirFotoMantenimiento" : "elegirFotoNovedades");
+    const botonGuardar = document.getElementById(tipo === "mantenimiento"
+      ? "guardarFotoMantenimiento" : "guardarFotoNovedades");
+
+    let archivoSeleccionado = null;
+
+    botonGuardar.addEventListener("click", () => {
+      guardarCopiaEnDispositivo(archivoSeleccionado, tipo);
+    });
+
+    botonCamara.addEventListener("click", () => campoCamara.click());
+    botonGaleria.addEventListener("click", () => campo.click());
+
+    const actualizarSeleccion = (archivo, tomadaConCamara) => {
+      if (!archivo) return;
+      archivoSeleccionado = archivo;
+      botonGuardar.hidden = !tomadaConCamara;
+      if (tipo === "mantenimiento") {
+        fotoMantenimientoSeleccionada = archivo;
+      } else {
+        fotoNovedadesSeleccionada = archivo;
+      }
+      nombre.textContent = "Foto seleccionada: " + archivo.name;
+    };
+
+    campo.addEventListener("change", () => {
+      actualizarSeleccion(campo.files && campo.files[0], false);
+    });
+    campoCamara.addEventListener("change", () => {
+      actualizarSeleccion(campoCamara.files && campoCamara.files[0], true);
+    });
+  }
+
+  configurarSelectorFoto("mantenimiento");
+  configurarSelectorFoto("novedades");
+
+  formulario.addEventListener("reset", () => {
+    fotoMantenimientoSeleccionada = null;
+    fotoNovedadesSeleccionada = null;
+    document.getElementById("nombreFotoMantenimiento").textContent =
+      "No se ha seleccionado ninguna foto.";
+    document.getElementById("nombreFotoNovedades").textContent =
+      "No se ha seleccionado ninguna foto.";
+    document.getElementById("guardarFotoMantenimiento").hidden = true;
+    document.getElementById("guardarFotoNovedades").hidden = true;
+  });
+
   formulario.addEventListener("submit", async event => {
     event.preventDefault();
+
+    if (!visitaAutorizadaPorEnlace || guardandoVisita) {
+      bloquearAccesoSinEnlace(
+        "No hay una visita autorizada. Abre la PWA desde el enlace personalizado de WhatsApp."
+      );
+      return;
+    }
+
+    guardandoVisita = true;
+    botonGuardarVisita.disabled = true;
 
     let cantidadesValidas = true;
     camposCantidad.forEach(campo => {
@@ -679,14 +3925,20 @@ async function mostrarRegistros() {
 
     if (!cantidadesValidas) {
       estado.textContent = "Revisa las cantidades marcadas antes de guardar.";
+      guardandoVisita = false;
+      botonGuardarVisita.disabled = false;
       return;
     }
 
-    const fotoMantenimiento =
-      document.getElementById("fotoMantenimiento").files[0] || null;
+    if (!fotoMantenimientoSeleccionada) {
+      estado.textContent = "Debes tomar o elegir la foto de mantenimiento antes de guardar.";
+      guardandoVisita = false;
+      botonGuardarVisita.disabled = false;
+      return;
+    }
 
-    const fotoNovedades =
-      document.getElementById("fotoNovedades").files[0] || null;
+    const fotoMantenimiento = fotoMantenimientoSeleccionada;
+    const fotoNovedades = fotoNovedadesSeleccionada;
     
     const fechaVisita = new Date().toISOString();
        
@@ -717,42 +3969,96 @@ async function mostrarRegistros() {
       comparacionFechaFoto: "NO VERIFICABLE"
     };
 
-        try {
+    let guardadoLocal = false;
+
+    try {
+      // La primera escritura es la confirmación principal del guardado local.
       await guardarEnDB(registro);
+      guardadoLocal = true;
 
-      registro.fechaEXIFMantenimiento = fotoMantenimiento
-      ? await leerFechaEXIF(fotoMantenimiento)
-      : null;
+      let avisoMetadatos = "";
 
-      registro.comparacionFechaFoto = compararFechaFoto(
-      registro.fechaEXIFMantenimiento,
-      fechaVisita
-    );
+      // Los datos EXIF son complementarios: un fallo al leerlos no invalida
+      // la visita que ya quedó guardada en IndexedDB.
+      try {
+        registro.fechaEXIFMantenimiento = fotoMantenimiento
+          ? await leerFechaEXIF(fotoMantenimiento)
+          : null;
 
-    await guardarEnDB(registro);    
-      
-      
-      const mensajeServidor = "Pendiente de sincronización con el servidor.";
+        registro.comparacionFechaFoto = compararFechaFoto(
+          registro.fechaEXIFMantenimiento,
+          fechaVisita
+        );
+      } catch (error) {
+        registro.fechaEXIFMantenimiento = null;
+        registro.comparacionFechaFoto = "NO VERIFICABLE";
+        avisoMetadatos =
+          " No se pudieron leer los datos de fecha de la fotografía.";
+        console.warn("No se pudieron procesar los datos EXIF:", error);
+      }
+
+      // Si esta segunda escritura falla, se conserva la primera versión
+      // guardada y la visita sigue pendiente de sincronización.
+      try {
+        await guardarEnDB(registro);
+      } catch (error) {
+        avisoMetadatos =
+          " La visita quedó guardada, pero no se pudieron actualizar los datos EXIF.";
+        console.warn("No se pudieron guardar los datos EXIF en IndexedDB:", error);
+      }
+
+      const mensajeServidor =
+        "Pendiente de sincronización con el servidor.";
 
       estado.textContent =
-        "Visita guardada en este navegador. " + mensajeServidor;
+        "Visita guardada en este navegador. " +
+        mensajeServidor +
+        avisoMetadatos;
 
       // Iniciar la sincronización sin detener el formulario.
       sincronizarPendientes().catch(error => {
         console.error("Error en la sincronización:", error);
       });
 
-      estado.textContent =
-        "Visita guardada en este navegador. " + mensajeServidor;
-
       formulario.reset();
+      limpiarParametrosVisita();
+      document.getElementById("estadoUsuario").textContent =
+        registro.tipo === "Programada"
+          ? "Visita guardada. Para registrar otra programada, selecciona otro cliente de tu lista."
+          : "Visita guardada. Para registrar otra no programada, abre el siguiente enlace personalizado de WhatsApp.";
+      guardandoVisita = false;
       camposCantidad.forEach(campo => mostrarError(campo, ""));
       await mostrarRegistros();
 
-    
     } catch (error) {
-      estado.textContent =
-        "No se pudo guardar. Comprueba el espacio disponible del navegador e inténtalo de nuevo.";
+      console.error("Error después del intento de guardado local:", error);
+
+      if (guardadoLocal) {
+        // No informar que falló el guardado: la primera escritura sí terminó.
+        estado.textContent =
+          "La visita sí quedó guardada en este navegador y permanece pendiente de sincronización. " +
+          "No la registres nuevamente. Hubo un problema al actualizar la pantalla o los datos complementarios.";
+
+        formulario.reset();
+        limpiarParametrosVisita();
+        document.getElementById("estadoUsuario").textContent =
+          registro.tipo === "Programada"
+          ? "Visita guardada. Para registrar otra programada, selecciona otro cliente de tu lista."
+          : "Visita guardada. Para registrar otra no programada, abre el siguiente enlace personalizado de WhatsApp.";
+        guardandoVisita = false;
+        camposCantidad.forEach(campo => mostrarError(campo, ""));
+
+        try {
+          await mostrarRegistros();
+        } catch (errorListado) {
+          console.warn("No se pudo actualizar el listado local:", errorListado);
+        }
+      } else {
+        estado.textContent =
+          "No se pudo confirmar el guardado local. Comprueba el espacio disponible del navegador antes de volver a intentarlo.";
+        guardandoVisita = false;
+        botonGuardarVisita.disabled = false;
+      }
     }
   });
 
@@ -799,7 +4105,12 @@ async function mostrarRegistros() {
       db = await abrirDB();
       const migrados = await migrarRegistrosAntiguos();
       await mostrarRegistros();
-      await sincronizarPendientes();
+      // Espera a que se cargue el bloque del puente, que define solicitarServidor.
+      if (document.readyState === "loading") {
+        await new Promise(resolve => document.addEventListener("DOMContentLoaded", resolve, { once: true }));
+      }
+      await restaurarSesionGuardada();
+      iniciarReintentosSincronizacion();
       estado.textContent = migrados
         ? `Almacenamiento preparado. Se copiaron ${migrados} registro(s) anteriores.`
         : "Almacenamiento local preparado. Las nuevas visitas se guardarán en IndexedDB.";
@@ -809,6 +4120,198 @@ async function mostrarRegistros() {
       formulario.querySelector('button[type="submit"]').disabled = true;
     }
   })();
+
+
+  // Selector de clientes programados: consulta y precarga datos del formulario.
+  const botonCargarClientesAsignados =
+    document.getElementById("btnCargarClientesAsignados");
+  const campoClienteAsignado = document.getElementById("clienteAsignado");
+  const estadoClientesAsignados =
+    document.getElementById("estadoClientesAsignados");
+  const enlaceIrClienteAsignado =
+    document.getElementById("irClienteAsignado");
+  let clientesAsignadosCargados = [];
+  let operadorClientesAsignados = "";
+
+  function validarEnlaceMapsCliente(cliente) {
+    if (typeof cliente?.mapsUrl !== "string" || !cliente.mapsUrl) return "";
+    try {
+      const url = new URL(cliente.mapsUrl);
+      return url.protocol === "https:" &&
+        url.hostname === "www.google.com" &&
+        url.pathname.startsWith("/maps/")
+        ? url.href
+        : "";
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function mostrarListaClientesAsignados(clientes, operador, estadoTexto) {
+    operadorClientesAsignados = String(operador || "").trim();
+    clientesAsignadosCargados = Array.isArray(clientes)
+      ? clientes.filter(cliente => cliente && String(cliente.nombre || "").trim())
+      : [];
+    campoClienteAsignado.replaceChildren();
+    const opcionInicial = document.createElement("option");
+    opcionInicial.value = "";
+    opcionInicial.textContent = clientesAsignadosCargados.length
+      ? "Selecciona un cliente programado"
+      : "No tienes clientes asignados";
+    opcionInicial.disabled = true;
+    opcionInicial.selected = true;
+    campoClienteAsignado.appendChild(opcionInicial);
+    clientesAsignadosCargados.forEach((cliente, indice) => {
+      const opcion = document.createElement("option");
+      opcion.value = String(indice);
+      opcion.textContent = String(cliente.nombre).trim();
+      campoClienteAsignado.appendChild(opcion);
+    });
+    campoClienteAsignado.disabled = clientesAsignadosCargados.length === 0;
+    estadoClientesAsignados.textContent = estadoTexto ||
+      ("Operador: " + operadorClientesAsignados +
+       " · Clientes asignados: " + clientesAsignadosCargados.length + ".");
+  }
+
+  async function restaurarSelectorOffline() {
+    if (hayParametrosVisita || !sessionTokenPWA) return;
+    document.getElementById("selectorClientesAsignados").hidden = false;
+    botonCargarClientesAsignados.disabled = true;
+    campoClienteAsignado.disabled = true;
+    enlaceIrClienteAsignado.hidden = true;
+    const inicio = Number(localStorage.getItem(CLAVE_INICIO_SESION_PWA) || 0);
+    const edad = Date.now() - inicio;
+    if (!inicio || edad < 0 || edad >= DURACION_SESION_PWA_MS) {
+      estadoClientesAsignados.textContent =
+        "La sesión local no tiene vigencia comprobable. Conéctate e inicia sesión nuevamente.";
+      return;
+    }
+    try {
+      const snapshot = await leerSnapshotClientes(sessionTokenPWA);
+      if (!snapshot || snapshot.sessionToken !== sessionTokenPWA ||
+          !Array.isArray(snapshot.clientes) ||
+          !String(snapshot.operador || "").trim() ||
+          !snapshot.perfil || !snapshot.correo) {
+        estadoClientesAsignados.textContent =
+          "No hay una lista guardada para esta sesión. Conéctate y pulsa «Cargar mis clientes».";
+        return;
+      }
+      perfilSesion = { perfil: snapshot.perfil, correo: snapshot.correo };
+      mostrarListaClientesAsignados(
+        snapshot.clientes,
+        snapshot.operador,
+        "Lista local de " + snapshot.operador + " · " +
+        snapshot.clientes.length + " clientes."
+      );
+    } catch (error) {
+      estadoClientesAsignados.textContent =
+        "No se pudo leer la lista guardada en este dispositivo.";
+      console.warn("Error al recuperar clientes offline:", error);
+    }
+  }
+
+  botonCargarClientesAsignados.addEventListener("click", async () => {
+    if (!sessionTokenPWA || !perfilSesion) {
+      estadoClientesAsignados.textContent =
+        "Inicia sesión con tu cuenta autorizada para cargar tus clientes.";
+      return;
+    }
+
+    botonCargarClientesAsignados.disabled = true;
+    campoClienteAsignado.disabled = true;
+    estadoClientesAsignados.textContent = "Consultando clientes asignados...";
+    enlaceIrClienteAsignado.hidden = true;
+
+    try {
+      const respuesta = await solicitarServidor({
+        accion: "listarClientesAsignados",
+        sessionToken: sessionTokenPWA
+      });
+
+      if (!respuesta || !respuesta.ok ||
+          !Array.isArray(respuesta.clientes) ||
+          !String(respuesta.operador || "").trim()) {
+        throw new Error(
+          respuesta?.error || "La respuesta de clientes asignados no es válida."
+        );
+      }
+
+      mostrarListaClientesAsignados(
+        respuesta.clientes,
+        respuesta.operador,
+        "Operador: " + String(respuesta.operador).trim() +
+        " · Clientes asignados: " + respuesta.clientes.length + "."
+      );
+      try {
+        await guardarSnapshotClientes({
+          sessionToken: sessionTokenPWA,
+          operador: operadorClientesAsignados,
+          clientes: clientesAsignadosCargados,
+          perfil: perfilSesion.perfil,
+          correo: perfilSesion.correo,
+          guardadoEn: Date.now()
+        });
+      } catch (error) {
+        console.warn("No se pudo guardar la lista para uso offline:", error);
+        estadoClientesAsignados.textContent += " No se pudo guardar la copia offline.";
+      }
+    } catch (error) {
+      clientesAsignadosCargados = [];
+      operadorClientesAsignados = "";
+      campoClienteAsignado.replaceChildren();
+      const opcionError = document.createElement("option");
+      opcionError.value = "";
+      opcionError.textContent = "No se pudo cargar la lista";
+      opcionError.disabled = true;
+      opcionError.selected = true;
+      campoClienteAsignado.appendChild(opcionError);
+      estadoClientesAsignados.textContent =
+        "No se pudo cargar la lista: " + (error.message || String(error));
+    } finally {
+      botonCargarClientesAsignados.disabled = false;
+    }
+  });
+
+  campoClienteAsignado.addEventListener("change", () => {
+    // Un enlace personalizado tiene prioridad sobre el selector programado.
+    if (hayParametrosVisita) return;
+    const indice = Number(campoClienteAsignado.value);
+    const clienteSeleccionado = clientesAsignadosCargados[indice];
+
+    if (!Number.isInteger(indice) || !clienteSeleccionado ||
+        !operadorClientesAsignados || !sessionTokenPWA) {
+      return;
+    }
+
+    campoCliente.value = String(clienteSeleccionado.nombre).trim();
+    ajustarAlturaCliente();
+    document.getElementById("operador").value = operadorClientesAsignados;
+    document.getElementById("tipo").value = "Programada";
+
+    campoCliente.readOnly = true;
+    document.getElementById("operador").readOnly = true;
+    document.getElementById("tipo").disabled = true;
+    visitaAutorizadaPorEnlace = true;
+    botonGuardarVisita.disabled = false;
+
+    const mapsUrl = validarEnlaceMapsCliente(clienteSeleccionado);
+    if (mapsUrl) {
+      enlaceIrClienteAsignado.href = mapsUrl;
+      enlaceIrClienteAsignado.hidden = false;
+      enlaceIrClienteAsignado.setAttribute(
+        "aria-label",
+        "Abrir ubicación de " + campoCliente.value + " en Google Maps"
+      );
+    } else {
+      enlaceIrClienteAsignado.hidden = true;
+      enlaceIrClienteAsignado.removeAttribute("href");
+    }
+
+    estadoClientesAsignados.textContent =
+      "Visita programada preparada para " + campoCliente.value +
+      ". Operador y tipo de visita se completaron automáticamente.";
+  });
+
 })();
 </script>
   
@@ -820,6 +4323,231 @@ if ("serviceWorker" in navigator) {
       .catch(error => console.error("Error al registrar el service worker:", error));
   });
 }
+</script>
+<iframe
+  id="iframePuente"
+  title="Comunicación segura con Apps Script"
+  src="https://script.google.com/macros/s/AKfycbx0AiIbgePtjg7hFuYrPPonDrSjccf99ZzwpHtwNhVhBlzm8hfqCOaq7_zUG0shtGJR/exec"
+  hidden>
+</iframe>  
+<div id="contenedorPicker" hidden>
+  <iframe
+    id="iframePicker"
+    title="Autorización de carpeta de fotografías"
+    width="100%"
+    height="550"
+    frameborder="0">
+  </iframe>
+</div>
+  
+<script>
+  const URL_SERVIDOR =
+    "https://script.google.com/macros/s/AKfycbx0AiIbgePtjg7hFuYrPPonDrSjccf99ZzwpHtwNhVhBlzm8hfqCOaq7_zUG0shtGJR/exec";
+
+  // Comunicación directa con Apps Script mediante POST.
+  // El servidor valida el idToken y autoriza cada acción.
+
+  
+const iframePuente = document.getElementById("iframePuente");
+const solicitudesPendientesPuente = new Map();
+
+let contadorSolicitudesPuente = 0;
+let resolverPuenteListo = null;
+let promesaPuenteListo;
+let origenPuenteAutorizado = null;
+let ventanaPuenteAutorizada = null;
+let intervaloHandshakePuente = null;
+
+function crearPromesaPuenteListo() {
+  promesaPuenteListo = new Promise((resolve) => {
+    resolverPuenteListo = resolve;
+  });
+}
+
+crearPromesaPuenteListo();
+
+function esOrigenConfiablePuente(origen) {
+  try {
+    const host = new URL(origen).hostname;
+    return (
+      origen.startsWith("https://") &&
+      (
+        host === "script.google.com" ||
+        host === "script.googleusercontent.com" ||
+        host.endsWith(".script.googleusercontent.com") ||
+        host.endsWith("-script.googleusercontent.com")
+      )
+    );
+  } catch (error) {
+    return false;
+  }
+}
+
+function iniciarHandshakePuente() {
+  if (!iframePuente || !iframePuente.contentWindow) return;
+  if (ventanaPuenteAutorizada) return;
+  iframePuente.contentWindow.postMessage(
+    { tipo: "INICIAR_PUENTE" },
+    "*"
+  );
+}
+
+function detenerHandshakePuente() {
+  if (intervaloHandshakePuente !== null) {
+    clearInterval(intervaloHandshakePuente);
+    intervaloHandshakePuente = null;
+  }
+}
+
+if (!iframePuente) {
+  throw new Error("No se encontró el iframe de comunicación con Apps Script.");
+}
+
+window.addEventListener("message", function(event) {
+  if (!esOrigenConfiablePuente(event.origin)) return;
+  if (!event.data || typeof event.data !== "object") return;
+
+  if (event.data.tipo === "PUENTE_LISTO") {
+    if (!event.source || typeof event.source.postMessage !== "function") return;
+    ventanaPuenteAutorizada = event.source;
+    origenPuenteAutorizado = event.origin;
+    detenerHandshakePuente();
+    if (resolverPuenteListo) {
+      resolverPuenteListo();
+      resolverPuenteListo = null;
+    }
+    return;
+  }
+
+  if (event.data.tipo !== "RESPUESTA_SERVIDOR") return;
+  if (event.source !== ventanaPuenteAutorizada) return;
+  if (event.origin !== origenPuenteAutorizado) return;
+
+  const pendiente = solicitudesPendientesPuente.get(event.data.idSolicitud);
+  if (!pendiente) return;
+
+  clearTimeout(pendiente.timeout);
+  solicitudesPendientesPuente.delete(event.data.idSolicitud);
+  pendiente.resolve(event.data.resultado);
+});
+
+iframePuente.addEventListener("load", function() {
+  // Despierta solicitudes que esperaban el handshake anterior.
+  // Al continuar, comprobarán y esperarán la nueva promesa.
+  if (resolverPuenteListo) {
+    resolverPuenteListo();
+    resolverPuenteListo = null;
+  }
+
+  // Cada carga invalida la autorización anterior: Apps Script puede
+  // redirigir a un origen distinto al volver a cargar.
+  ventanaPuenteAutorizada = null;
+  origenPuenteAutorizado = null;
+  crearPromesaPuenteListo();
+
+  iniciarHandshakePuente();
+  if (intervaloHandshakePuente === null) {
+    intervaloHandshakePuente = setInterval(iniciarHandshakePuente, 1000);
+  }
+});
+
+iniciarHandshakePuente();
+if (!ventanaPuenteAutorizada) {
+  intervaloHandshakePuente = setInterval(iniciarHandshakePuente, 1000);
+}
+
+
+
+async function solicitarServidor(solicitud) {
+  if (
+    !solicitud ||
+    !solicitud.accion ||
+    (!solicitud.idToken && !solicitud.sessionToken)
+  ) {
+    throw new Error("Falta la acción o la credencial de sesión.");
+  }
+
+  const inicioEsperaHandshake = Date.now();
+  while (!ventanaPuenteAutorizada || !origenPuenteAutorizado) {
+    const restante = 15000 - (Date.now() - inicioEsperaHandshake);
+    if (restante <= 0) {
+      throw new Error("No se pudo establecer comunicación con Apps Script.");
+    }
+
+    let timeoutHandshake;
+    try {
+      await Promise.race([
+        promesaPuenteListo,
+        new Promise((_, reject) => {
+          timeoutHandshake = setTimeout(() => reject(new Error(
+            "No se pudo establecer comunicación con Apps Script."
+          )), restante);
+        })
+      ]);
+    } finally {
+      clearTimeout(timeoutHandshake);
+    }
+  }
+
+  const idSolicitud = "solicitud-" + Date.now() + "-" + (++contadorSolicitudesPuente);
+
+  return await new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      solicitudesPendientesPuente.delete(idSolicitud);
+      reject(new Error("El servidor no respondió dentro del tiempo esperado."));
+    }, 30000);
+
+    solicitudesPendientesPuente.set(idSolicitud, {
+      resolve: resolve,
+      reject: reject,
+      timeout: timeout
+    });
+
+    try {
+      ventanaPuenteAutorizada.postMessage({
+        tipo: "SOLICITUD_SERVIDOR",
+        idSolicitud: idSolicitud,
+        solicitud: solicitud
+      }, origenPuenteAutorizado);
+    } catch (error) {
+      clearTimeout(timeout);
+      solicitudesPendientesPuente.delete(idSolicitud);
+      reject(error);
+    }
+  }).then((resultado) => {
+    if (!resultado || typeof resultado !== "object") {
+      throw new Error("La respuesta del servidor está vacía o no es válida.");
+    }
+    return resultado;
+  });
+}
+
+window.addEventListener("online", () => {
+  comprobarInternet();
+  comprobarConexionReal().then(intentarSincronizacionAutomatica);
+});
+
+window.addEventListener("offline", () => {
+  actualizarAvisoInicioSesion();
+  comprobarInternet();
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") {
+    // Al volver al primer plano, comprobar por separado Internet y Apps Script.
+    comprobarInternet();
+    comprobarConexionReal().then(intentarSincronizacionAutomatica);
+  }
+});
+
+window.addEventListener("pageshow", () => {
+  // pageshow también se dispara al restaurar una PWA desde segundo plano
+  // o desde la caché de navegación. Comprobar Internet y Apps Script.
+  comprobarInternet();
+  comprobarConexionReal().then(intentarSincronizacionAutomatica);
+});
+
+if (!conexionDisponible) iniciarComprobacionConexion();
 </script>
 
 </body>

@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "mantenimiento-piscinas-v3";
+const CACHE_NAME = "mantenimiento-piscinas-v11";
 
 const ARCHIVOS = [
   "./",
@@ -36,15 +36,36 @@ self.addEventListener("fetch", event => {
 
   if (solicitud.mode === "navigate") {
     event.respondWith(
-      fetch(solicitud).catch(async () => {
-        const cache = await caches.open(CACHE_NAME);
+      (async () => {
+        try {
+          const respuesta = await fetch(solicitud);
 
-        return (
-          await cache.match("./index.html") ||
-          await cache.match("./") ||
-          Response.error()
-        );
-      })
+          // Actualiza la copia offline solo con una respuesta válida
+          // del mismo origen. Si falla la caché, conserva la respuesta online.
+          if (
+            respuesta &&
+            respuesta.status === 200 &&
+            new URL(respuesta.url).origin === self.location.origin
+          ) {
+            try {
+              const cache = await caches.open(CACHE_NAME);
+              await cache.put("./index.html", respuesta.clone());
+            } catch (error) {
+              console.warn("No se pudo actualizar la copia offline:", error);
+            }
+          }
+
+          return respuesta;
+        } catch (error) {
+          const cache = await caches.open(CACHE_NAME);
+
+          return (
+            await cache.match("./index.html") ||
+            await cache.match("./") ||
+            Response.error()
+          );
+        }
+      })()
     );
     return;
   }
