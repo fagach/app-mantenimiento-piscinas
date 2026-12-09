@@ -108,13 +108,18 @@
     button {
       margin-top: 20px;
       border: 0;
-      background: #075985;
+      background: #087E8B;
       color: white;
       font-weight: bold;
       cursor: pointer;
     }
 
     button.secondary { background: #475569; }
+
+    /* Guardar Visita destaca en azul intenso cuando está habilitado. */
+    button[type="submit"]:not(:disabled) {
+      background: #1565C0;
+    }
 
     .acciones-foto {
       display: grid;
@@ -837,13 +842,17 @@
     /* Botones con relieve: volumen visible y respuesta al presionar. */
     button:not(.collage-compartir) {
       border: 1px solid rgba(255,255,255,.12);
-      box-shadow: 0 4px 0 #043e5c, 0 5px 9px rgba(15,23,42,.20);
+      box-shadow: 0 4px 0 #05545d, 0 5px 9px rgba(15,23,42,.20);
       transition: transform .08s ease, box-shadow .08s ease, filter .08s ease;
     }
 
     button.secondary,
     .visor-collage-boton {
       box-shadow: 0 4px 0 #334155, 0 5px 9px rgba(15,23,42,.18);
+    }
+
+    button[type="submit"]:not(:disabled) {
+      box-shadow: 0 4px 0 #0D47A1, 0 5px 9px rgba(15,23,42,.20);
     }
 
     button.guardar-foto,
@@ -861,13 +870,17 @@
 
     button:not(.collage-compartir):not(:disabled):active {
       transform: translateY(2px);
-      box-shadow: 0 1px 0 #043e5c, 0 2px 4px rgba(15,23,42,.16);
+      box-shadow: 0 1px 0 #05545d, 0 2px 4px rgba(15,23,42,.16);
       filter: brightness(.96);
     }
 
     button.secondary:not(:disabled):active,
     .visor-collage-boton:not(:disabled):active {
       box-shadow: 0 1px 0 #334155, 0 2px 4px rgba(15,23,42,.16);
+    }
+
+    button[type="submit"]:not(:disabled):active {
+      box-shadow: 0 1px 0 #0D47A1, 0 2px 4px rgba(15,23,42,.16);
     }
 
     button:disabled {
