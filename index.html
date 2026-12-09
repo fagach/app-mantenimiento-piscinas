@@ -637,15 +637,56 @@
       padding: 7px;
     }
 
+    .fila-foto {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 9px;
+    }
+
+    .fila-foto label {
+      flex: 1 1 auto;
+      min-width: 0;
+      margin: 0;
+    }
+
     .acciones-foto {
-      gap: 6px;
+      display: flex;
+      flex: 0 0 auto;
+      align-items: center;
+      gap: 4px;
     }
 
     .acciones-foto button {
-      min-height: 34px;
-      margin-top: 3px;
-      padding: 6px 4px;
-      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      min-width: 30px;
+      min-height: 30px;
+      height: 30px;
+      margin: 0;
+      padding: 5px;
+      border-radius: 6px;
+      font-size: 0;
+      line-height: 1;
+    }
+
+    .acciones-foto button svg {
+      display: block;
+      width: 17px;
+      height: 17px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .acciones-foto .guardar-foto {
+      margin: 0;
+      background: #0f766e;
     }
 
     .nombre-foto {
@@ -951,29 +992,33 @@
   <label for="novedades">Observaciones</label>
   <textarea id="novedades" name="novedades" rows="3"></textarea>
 
-  <label>Foto Mantenimiento (obligatoria)</label>
-  <div class="acciones-foto">
-    <button type="button" class="secondary" id="tomarFotoMantenimiento">Tomar foto</button>
-    <button type="button" class="secondary" id="elegirFotoMantenimiento">Elegir de galería</button>
+  <div class="fila-foto">
+    <label>Foto Mantenimiento (obligatoria)</label>
+    <div class="acciones-foto">
+      <button type="button" class="secondary" id="tomarFotoMantenimiento" aria-label="Tomar foto con cámara" title="Tomar foto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h-4l-2 3H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+      <button type="button" class="secondary" id="elegirFotoMantenimiento" aria-label="Elegir foto de galería" title="Elegir de galería"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg></button>
+      <button type="button" class="guardar-foto" id="guardarFotoMantenimiento" aria-label="Guardar en carrete" title="Guardar en carrete" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 18v3h14v-3"/></svg></button>
+    </div>
   </div>
   <input id="fotoMantenimiento" name="fotoMantenimiento"
          type="file" accept="image/*" hidden>
   <input id="fotoMantenimientoCamara" type="file"
          accept="image/*" capture="environment" hidden>
   <p class="nombre-foto" id="nombreFotoMantenimiento" aria-live="polite">No se ha seleccionado ninguna foto.</p>
-  <button type="button" class="guardar-foto" id="guardarFotoMantenimiento" hidden>Guardar en carrete</button>
 
-  <label>Foto Novedades (opcional)</label>
-  <div class="acciones-foto">
-    <button type="button" class="secondary" id="tomarFotoNovedades">Tomar foto</button>
-    <button type="button" class="secondary" id="elegirFotoNovedades">Elegir de galería</button>
+  <div class="fila-foto">
+    <label>Foto Novedades (opcional)</label>
+    <div class="acciones-foto">
+      <button type="button" class="secondary" id="tomarFotoNovedades" aria-label="Tomar foto con cámara" title="Tomar foto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h-4l-2 3H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+      <button type="button" class="secondary" id="elegirFotoNovedades" aria-label="Elegir foto de galería" title="Elegir de galería"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg></button>
+      <button type="button" class="guardar-foto" id="guardarFotoNovedades" aria-label="Guardar en carrete" title="Guardar en carrete" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 18v3h14v-3"/></svg></button>
+    </div>
   </div>
   <input id="fotoNovedades" name="fotoNovedades"
          type="file" accept="image/*" hidden>
   <input id="fotoNovedadesCamara" type="file"
          accept="image/*" capture="environment" hidden>
   <p class="nombre-foto" id="nombreFotoNovedades" aria-live="polite">No se ha seleccionado ninguna foto.</p>
-  <button type="button" class="guardar-foto" id="guardarFotoNovedades" hidden>Guardar en carrete</button>
 
   <button type="submit">Guardar Visita</button>
 </form>
@@ -3490,10 +3535,10 @@ async function mostrarRegistros() {
     botonCamara.addEventListener("click", () => campoCamara.click());
     botonGaleria.addEventListener("click", () => campo.click());
 
-    const actualizarSeleccion = archivo => {
+    const actualizarSeleccion = (archivo, tomadaConCamara) => {
       if (!archivo) return;
       archivoSeleccionado = archivo;
-      botonGuardar.hidden = false;
+      botonGuardar.hidden = !tomadaConCamara;
       if (tipo === "mantenimiento") {
         fotoMantenimientoSeleccionada = archivo;
       } else {
@@ -3503,10 +3548,10 @@ async function mostrarRegistros() {
     };
 
     campo.addEventListener("change", () => {
-      actualizarSeleccion(campo.files && campo.files[0]);
+      actualizarSeleccion(campo.files && campo.files[0], false);
     });
     campoCamara.addEventListener("change", () => {
-      actualizarSeleccion(campoCamara.files && campoCamara.files[0]);
+      actualizarSeleccion(campoCamara.files && campoCamara.files[0], true);
     });
   }
 
