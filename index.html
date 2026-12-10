@@ -1006,6 +1006,23 @@
       padding-right: 18px;
     }
 
+    .acciones-collage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: fit-content;
+      max-width: 100%;
+      margin: 10px auto 0;
+    }
+    .acciones-collage button {
+      margin: 0;
+    }
+    .acciones-collage #btnGenerarCollage {
+      width: fit-content;
+      min-width: 0;
+    }
+
     /* Botones que deben conservar el color turquesa aunque tengan la clase secondary. */
     #btnVolverMantenimiento,
     #btnAbrirCollage,
@@ -1102,7 +1119,16 @@
     <button type="button" id="btnBuscarFotos">Buscar fotografías</button>
     <p id="estadoCollage" class="collage-estado" role="status" aria-live="polite">Selecciona el periodo y el operador.</p>
     <div id="galeriaCollage" class="collage-galeria"></div>
-    <button type="button" id="btnGenerarCollage" disabled>Generar collage</button>
+    <div class="acciones-collage">
+      <button type="button" id="btnGenerarCollage" disabled>Generar collage</button>
+      <button type="button" id="btnVolverMantenimiento"
+              aria-label="Volver al mantenimiento" title="Volver al mantenimiento">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="m14 14-4-4 4-4"></path>
+          <path d="M10 10h7a4 4 0 0 1 4 4v2"></path>
+        </svg>
+      </button>
+    </div>
     <div id="descargasCollage" class="collage-descargas"></div>
 
     <div id="visorCollage" class="visor-collage" role="dialog"
@@ -1129,7 +1155,7 @@
       </div>
     </div>
 
-    <button type="button" id="btnVolverMantenimiento">Volver al mantenimiento</button>
+
   </section>
 <form id="formulario">
   <section id="selectorClientesAsignados" hidden>
