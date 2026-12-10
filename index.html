@@ -1793,8 +1793,9 @@ async function restaurarSesionGuardada() {
       throw new Error(resultado?.error || "La sesión ya no es válida.");
     }
     perfilSesion = resultado;
-    document.getElementById("btnCargarClientesAsignados").disabled = false;
     document.getElementById("selectorClientesAsignados").hidden = hayParametrosVisita;
+    // Recupera la lista guardada en IndexedDB también después de un refresh online.
+    await restaurarSelectorOffline();
     actualizarAvisoInicioSesion();
     document.getElementById("btnCerrarSesion").hidden = false;
     document.getElementById("autorizacionFotos").hidden =
@@ -4381,7 +4382,7 @@ async function mostrarRegistros() {
   async function restaurarSelectorOffline() {
     if (hayParametrosVisita || !sessionTokenPWA) return;
     document.getElementById("selectorClientesAsignados").hidden = false;
-    botonCargarClientesAsignados.disabled = true;
+    botonCargarClientesAsignados.disabled = false;
     campoClienteAsignado.disabled = true;
     enlaceIrClienteAsignado.hidden = true;
     const inicio = Number(localStorage.getItem(CLAVE_INICIO_SESION_PWA) || 0);
@@ -4408,6 +4409,7 @@ async function mostrarRegistros() {
         "Lista local de " + snapshot.operador + " · " +
         snapshot.clientes.length + " clientes."
       );
+      botonCargarClientesAsignados.disabled = true;
     } catch (error) {
       estadoClientesAsignados.textContent =
         "No se pudo leer la lista guardada en este dispositivo.";
