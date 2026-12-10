@@ -4426,6 +4426,7 @@ async function mostrarRegistros() {
     campoClienteAsignado.disabled = true;
     estadoClientesAsignados.textContent = "Consultando clientes asignados...";
     enlaceIrClienteAsignado.hidden = true;
+    let cargaExitosa = false;
 
     try {
       const respuesta = await solicitarServidor({
@@ -4447,6 +4448,7 @@ async function mostrarRegistros() {
         "Operador: " + String(respuesta.operador).trim() +
         " · Clientes asignados: " + respuesta.clientes.length + "."
       );
+      cargaExitosa = true;
       try {
         await guardarSnapshotClientes({
           sessionToken: sessionTokenPWA,
@@ -4473,7 +4475,8 @@ async function mostrarRegistros() {
       estadoClientesAsignados.textContent =
         "No se pudo cargar la lista: " + (error.message || String(error));
     } finally {
-      botonCargarClientesAsignados.disabled = false;
+      // Evita recargas cuando la lista ya se obtuvo; ante un error permite reintentar.
+      botonCargarClientesAsignados.disabled = cargaExitosa;
     }
   });
 
