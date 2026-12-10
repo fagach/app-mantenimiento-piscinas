@@ -148,6 +148,14 @@
       stroke-linejoin: round;
     }
 
+    /* El acceso a Fotografías y collage ocupa solo el espacio del icono. */
+    #btnAbrirCollage {
+      flex: 0 0 44px;
+      width: 44px;
+      min-width: 44px;
+      padding: 10px;
+    }
+
     /* Guardar Visita destaca en azul intenso cuando está habilitado. */
     button[type="submit"]:not(:disabled) {
       background: #1565C0;
@@ -1207,14 +1215,13 @@
 
   <div class="acciones-guardar-visita">
     <button type="submit">Guardar Visita</button>
-    <button type="button" id="btnAbrirCollage">
+    <button type="button" id="btnAbrirCollage" aria-label="Fotografías y collage" title="Fotografías y collage">
       <svg class="icono-fotografias" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         <rect x="3" y="7" width="14" height="14" rx="2"/>
         <path d="M7 7V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2"/>
         <circle cx="8" cy="12" r="1.4"/>
         <path d="m4 18 4-4 3 3 2-2 4 4"/>
       </svg>
-      Fotografías y collage
     </button>
   </div>
 </form>
