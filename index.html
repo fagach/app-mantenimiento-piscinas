@@ -1102,7 +1102,7 @@
     <button type="button" id="btnBuscarFotos">Buscar fotografías</button>
     <p id="estadoCollage" class="collage-estado" role="status" aria-live="polite">Selecciona el periodo y el operador.</p>
     <div id="galeriaCollage" class="collage-galeria"></div>
-    <button type="button" id="btnGenerarCollage" hidden>Generar collage</button>
+    <button type="button" id="btnGenerarCollage" disabled>Generar collage</button>
     <div id="descargasCollage" class="collage-descargas"></div>
 
     <div id="visorCollage" class="visor-collage" role="dialog"
@@ -3254,6 +3254,7 @@ function iniciarReintentosSincronizacion() {
   campoFechaHastaCollage.value = hoyCollage;
 
   document.getElementById("btnAbrirCollage").addEventListener("click", () => {
+    btnGenerarCollage.disabled = true;
     mainApp.classList.add("modo-collage");
     seccionCollage.hidden = false;
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -3737,7 +3738,6 @@ function iniciarReintentosSincronizacion() {
 
     busquedaCollageEnCurso = true;
     btnBuscarFotos.disabled = true;
-    btnGenerarCollage.hidden = true;
     btnGenerarCollage.disabled = true;
     galeriaCollage.replaceChildren();
     descargasCollage.replaceChildren();
@@ -3801,6 +3801,7 @@ function iniciarReintentosSincronizacion() {
           };
           fotosParaCollage.push(fotoListaConImagen);
           crearTarjetaFotoCollage(fotoListaConImagen);
+          btnGenerarCollage.disabled = false;
         });
 
         estadoCollage.textContent = "Miniaturas cargadas: " +
@@ -3809,14 +3810,12 @@ function iniciarReintentosSincronizacion() {
       }
 
       if (fotosParaCollage.length) {
-        btnGenerarCollage.hidden = false;
         btnGenerarCollage.disabled = false;
         estadoCollage.textContent = "Fotografías encontradas: " + fotos.length +
           " · Miniaturas disponibles: " + fotosParaCollage.length +
           (erroresMiniatura ? " · No disponibles: " + erroresMiniatura : "") +
           ". Puedes generar el collage.";
       } else {
-        btnGenerarCollage.hidden = true;
         btnGenerarCollage.disabled = true;
         estadoCollage.textContent = "Se encontraron " + fotos.length +
           " fotografías, pero Drive no proporcionó miniaturas utilizables.";
@@ -3917,7 +3916,7 @@ function iniciarReintentosSincronizacion() {
       estadoCollage.textContent = "No se pudo generar el collage: " +
         (error.message || String(error));
     } finally {
-      btnGenerarCollage.disabled = false;
+      btnGenerarCollage.disabled = fotosParaCollage.length === 0;
     }
   });
 
