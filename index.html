@@ -3738,6 +3738,7 @@ function iniciarReintentosSincronizacion() {
     busquedaCollageEnCurso = true;
     btnBuscarFotos.disabled = true;
     btnGenerarCollage.hidden = true;
+    btnGenerarCollage.disabled = true;
     galeriaCollage.replaceChildren();
     descargasCollage.replaceChildren();
     fotosParaCollage = [];
@@ -3809,11 +3810,14 @@ function iniciarReintentosSincronizacion() {
 
       if (fotosParaCollage.length) {
         btnGenerarCollage.hidden = false;
+        btnGenerarCollage.disabled = false;
         estadoCollage.textContent = "Fotografías encontradas: " + fotos.length +
           " · Miniaturas disponibles: " + fotosParaCollage.length +
           (erroresMiniatura ? " · No disponibles: " + erroresMiniatura : "") +
           ". Puedes generar el collage.";
       } else {
+        btnGenerarCollage.hidden = true;
+        btnGenerarCollage.disabled = true;
         estadoCollage.textContent = "Se encontraron " + fotos.length +
           " fotografías, pero Drive no proporcionó miniaturas utilizables.";
       }
