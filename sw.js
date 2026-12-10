@@ -1,9 +1,11 @@
 
-const CACHE_NAME = "mantenimiento-piscinas-v11";
+const CACHE_NAME = "mantenimiento-piscinas-v12";
 
 const ARCHIVOS = [
   "./",
-  "./index.html"
+  "./index.html",
+  "./manifest.webmanifest",
+  "./assets/icon-512.png"
 ];
 
 self.addEventListener("install", event => {
