@@ -1833,7 +1833,9 @@ async function restaurarSesionGuardada() {
           console.warn("No se pudo actualizar la copia offline:", error);
           estadoClientesAsignados.textContent += " No se pudo actualizar la copia offline.";
         }
-        botonCargarClientesAsignados.disabled = true;
+        // La carga inicial terminó; el botón queda disponible para actualizar
+        // manualmente la lista cuando se asigne un cliente nuevo.
+        botonCargarClientesAsignados.disabled = false;
       } catch (error) {
         console.warn("No se pudo actualizar la lista online; se usará la copia local:", error);
         await restaurarSelectorOffline();
@@ -4529,8 +4531,8 @@ async function mostrarRegistros() {
         (error.message || String(error)) +
         " Puedes volver a intentarlo.";
     } finally {
-      // Evita recargas cuando la lista ya se obtuvo; ante un error permite reintentar.
-      botonCargarClientesAsignados.disabled = cargaExitosa;
+      // Mantener disponible la actualización manual después de cada consulta.
+      botonCargarClientesAsignados.disabled = false;
     }
   });
 
