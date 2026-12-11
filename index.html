@@ -163,12 +163,26 @@
     }
 
     /* El acceso a Fotografías y collage ocupa solo el espacio del icono. */
-    #btnAbrirCollage {
+    #btnAbrirCollage,
+    #btnAbrirReportes {
       flex: 0 0 40px;
       width: 40px;
       min-width: 40px;
       min-height: 36px;
       padding: 6px;
+    }
+    #btnAbrirReportes {
+      background: #7c3aed !important;
+      color: #ffffff !important;
+    }
+    #btnAbrirReportes .icono-reportes {
+      width: 19px;
+      height: 19px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
     }
 
     /* Guardar Visita destaca en azul intenso cuando está habilitado. */
@@ -592,6 +606,14 @@
       font-weight: bold;
       overflow-wrap: anywhere;
     }
+    .modo-reportes #formulario,
+    .modo-reportes #estado,
+    .modo-reportes .titulo-visitas,
+    .modo-reportes .nota-registros,
+    .modo-reportes #lista,
+    .modo-reportes #exportar,
+    .modo-reportes #accesoGoogle,
+    .modo-reportes #autorizacionFotos,
     .modo-collage #formulario,
     .modo-collage #estado,
     .modo-collage .titulo-visitas,
@@ -1125,6 +1147,18 @@
   <p id="avisoSesionCaducada" role="alert" aria-live="assertive" hidden>
     INICIE SESIÓN PARA SINCRONIZAR
   </p>
+  <section id="seccionReportes" class="collage-panel" hidden>
+    <h2>Reportes / Consultas</h2>
+    <p class="note">Aquí estarán disponibles los reportes y consultas del sistema.</p>
+    <div class="acciones-collage">
+      <button type="button" id="btnVolverReportes" aria-label="Volver al mantenimiento" title="Volver al mantenimiento">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="m14 14-4-4 4-4"></path>
+          <path d="M10 10h7a4 4 0 0 1 4 4v2"></path>
+        </svg>
+      </button>
+    </div>
+  </section>
   <section id="seccionCollage" class="collage-panel" hidden>
     <h2>Fotografías y collage</h2>
     <p class="note">Busca las fotografías por fecha de visita y operador. Se incluirán las fotos de mantenimiento y novedades.</p>
@@ -1346,6 +1380,15 @@
         <path d="M7 7V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2"/>
         <circle cx="8" cy="12" r="1.4"/>
         <path d="m4 18 4-4 3 3 2-2 4 4"/>
+      </svg>
+    </button>
+    <button type="button" id="btnAbrirReportes" aria-label="Reportes y consultas" title="Reportes y consultas">
+      <svg class="icono-reportes" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M4 19V5"/>
+        <path d="M4 19h17"/>
+        <rect x="7" y="11" width="3" height="5" rx="0.6"/>
+        <rect x="12" y="7" width="3" height="9" rx="0.6"/>
+        <rect x="17" y="4" width="3" height="12" rx="0.6"/>
       </svg>
     </button>
   </div>
@@ -3320,6 +3363,19 @@ function iniciarReintentosSincronizacion() {
   document.getElementById("btnVolverMantenimiento").addEventListener("click", () => {
     mainApp.classList.remove("modo-collage");
     seccionCollage.hidden = true;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  const seccionReportes = document.getElementById("seccionReportes");
+  document.getElementById("btnAbrirReportes").addEventListener("click", () => {
+    mainApp.classList.add("modo-reportes");
+    seccionReportes.hidden = false;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  document.getElementById("btnVolverReportes").addEventListener("click", () => {
+    mainApp.classList.remove("modo-reportes");
+    seccionReportes.hidden = true;
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
