@@ -1523,6 +1523,8 @@
     tipo.disabled = true;
     const selectorCliente = document.getElementById("clienteAsignado");
     if (selectorCliente) selectorCliente.selectedIndex = 0;
+    const estadoClientes = document.getElementById("estadoClientesAsignados");
+    if (estadoClientes) estadoClientes.textContent = "";
     const enlaceMaps = document.getElementById("irClienteAsignado");
     if (enlaceMaps) {
       enlaceMaps.hidden = true;
