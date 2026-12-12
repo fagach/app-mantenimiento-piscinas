@@ -3487,6 +3487,169 @@ function iniciarReintentosSincronizacion() {
     document.getElementById("btnVolverReportes").hidden = false;
   });
 
+  const fechaCumplimientoSemanal =
+    document.getElementById("fechaCumplimientoSemanal");
+  const filtroOperadorCumplimiento =
+    document.getElementById("filtroOperadorCumplimiento");
+  const operadorCumplimientoSemanal =
+    document.getElementById("operadorCumplimientoSemanal");
+  const estadoCumplimientoSemanal =
+    document.getElementById("estadoCumplimientoSemanal");
+  const resultadoCumplimientoSemanal =
+    document.getElementById("resultadoCumplimientoSemanal");
+  const btnConsultarCumplimientoSemanal =
+    document.getElementById("btnConsultarCumplimientoSemanal");
+
+  function lunesSemanaActualCumplimiento() {
+    const fecha = new Date();
+    const dia = fecha.getDay();
+    fecha.setDate(fecha.getDate() - (dia === 0 ? 6 : dia - 1));
+    return fecha.getFullYear() + "-" +
+      String(fecha.getMonth() + 1).padStart(2, "0") + "-" +
+      String(fecha.getDate()).padStart(2, "0");
+  }
+
+  fechaCumplimientoSemanal.value = lunesSemanaActualCumplimiento();
+  const esAdministradorCumplimiento =
+    perfilSesion?.perfil === "Administrador";
+  filtroOperadorCumplimiento.hidden = !esAdministradorCumplimiento;
+
+  function agregarCeldaCumplimiento(fila, valor, encabezado) {
+    const celda = document.createElement(encabezado ? "th" : "td");
+    celda.textContent = valor == null ? "" : String(valor);
+    fila.appendChild(celda);
+  }
+
+  function mostrarResultadoCumplimiento(resultado) {
+    resultadoCumplimientoSemanal.replaceChildren();
+
+    const resumen = resultado.resumen || {};
+    const resumenTexto = document.createElement("p");
+    resumenTexto.className = "note";
+    resumenTexto.textContent =
+      "Clientes: " + (resumen.clientes ?? resultado.filas.length) +
+      " · Esperadas: " + (resumen.programadasEsperadas ?? 0) +
+      " · Programadas: " + (resumen.programadasRealizadas ?? 0) +
+      " · No programadas: " + (resumen.noProgramadas ?? 0) +
+      " · Realizadas: " + (resumen.totalRealizadas ?? 0) +
+      " · Pendientes: " + (resumen.pendientes ?? 0);
+    resultadoCumplimientoSemanal.appendChild(resumenTexto);
+
+    const contenedorTabla = document.createElement("div");
+    contenedorTabla.style.overflowX = "auto";
+    const tabla = document.createElement("table");
+    tabla.style.width = "100%";
+    tabla.style.borderCollapse = "collapse";
+    const encabezado = document.createElement("tr");
+    [
+      "Cliente", "Operador", "Esperadas", "Programadas",
+      "No programadas", "Realizadas", "Pendientes", "Cumplimiento"
+    ].forEach(titulo => agregarCeldaCumplimiento(encabezado, titulo, true));
+    tabla.appendChild(encabezado);
+
+    resultado.filas.forEach(item => {
+      const fila = document.createElement("tr");
+      [
+        item.cliente,
+        item.operador,
+        item.programadasEsperadas,
+        item.programadasRealizadas,
+        item.noProgramadas,
+        item.totalRealizadas,
+        item.pendientes,
+        (Number(item.cumplimiento) || 0).toFixed(1) + "%"
+      ].forEach(valor => agregarCeldaCumplimiento(fila, valor, false));
+      tabla.appendChild(fila);
+    });
+
+    contenedorTabla.appendChild(tabla);
+    resultadoCumplimientoSemanal.appendChild(contenedorTabla);
+  }
+
+  btnConsultarCumplimientoSemanal.addEventListener("click", async () => {
+    if (btnConsultarCumplimientoSemanal.disabled) return;
+
+    const fechaDesde = fechaCumplimientoSemanal.value;
+    if (!fechaDesde) {
+      estadoCumplimientoSemanal.textContent = "Selecciona el lunes de la semana que deseas consultar.";
+      return;
+    }
+    const fechaSeleccionada = new Date(fechaDesde + "T12:00:00");
+    if (fechaSeleccionada.getDay() !== 1) {
+      estadoCumplimientoSemanal.textContent = "La fecha seleccionada debe ser lunes.";
+      return;
+    }
+    if (!navigator.onLine || !sessionTokenPWA || !perfilSesion) {
+      estadoCumplimientoSemanal.textContent =
+        "Se necesita conexión a Internet y una sesión válida para consultar este reporte.";
+      resultadoCumplimientoSemanal.replaceChildren();
+      return;
+    }
+
+    const esAdministrador =
+      perfilSesion.perfil === "Administrador";
+    const operadorSeleccionado = esAdministrador
+      ? operadorCumplimientoSemanal.value
+      : "";
+
+    btnConsultarCumplimientoSemanal.disabled = true;
+    estadoCumplimientoSemanal.textContent = "Consultando registros oficiales en Google Sheets...";
+    resultadoCumplimientoSemanal.replaceChildren();
+
+    try {
+      const respuesta = await solicitarServidor({
+        accion: "consultarCumplimientoSemanal",
+        sessionToken: sessionTokenPWA,
+        fechaDesde: fechaDesde,
+        operador: operadorSeleccionado
+      });
+
+      if (!respuesta || !respuesta.ok || !Array.isArray(respuesta.filas)) {
+        throw new Error(respuesta?.error || "La respuesta del reporte no es válida.");
+      }
+
+      if (esAdministrador && Array.isArray(respuesta.operadores)) {
+        const seleccionAnterior = operadorCumplimientoSemanal.value;
+        operadorCumplimientoSemanal.replaceChildren();
+        const opcionTodos = document.createElement("option");
+        opcionTodos.value = "";
+        opcionTodos.textContent = "Todos los operadores";
+        operadorCumplimientoSemanal.appendChild(opcionTodos);
+        respuesta.operadores.forEach(item => {
+          const nombre = typeof item === "string" ? item : item?.nombre;
+          if (!nombre) return;
+          const opcion = document.createElement("option");
+          opcion.value = String(nombre);
+          opcion.textContent = String(nombre);
+          operadorCumplimientoSemanal.appendChild(opcion);
+        });
+        if ([...operadorCumplimientoSemanal.options]
+          .some(opcion => opcion.value === seleccionAnterior)) {
+          operadorCumplimientoSemanal.value = seleccionAnterior;
+        }
+      }
+
+      mostrarResultadoCumplimiento(respuesta);
+      estadoCumplimientoSemanal.textContent =
+        "Reporte consultado desde Google Sheets · Semana del " +
+        fechaDesde + " al " +
+        (() => {
+          const sabado = new Date(fechaDesde + "T12:00:00");
+          sabado.setDate(sabado.getDate() + 5);
+          return sabado.getFullYear() + "-" +
+            String(sabado.getMonth() + 1).padStart(2, "0") + "-" +
+            String(sabado.getDate()).padStart(2, "0");
+        })();
+    } catch (error) {
+      resultadoCumplimientoSemanal.replaceChildren();
+      estadoCumplimientoSemanal.textContent =
+        "No se pudo consultar el reporte en Google Sheets: " +
+        (error?.message || String(error));
+    } finally {
+      btnConsultarCumplimientoSemanal.disabled = false;
+    }
+  });
+
   function aplicarTransformacionVisorCollage() {
     visorCollageImagen.style.transform =
       "translate3d(" + desplazamientoXVisorCollage + "px, " +
