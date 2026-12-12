@@ -1210,10 +1210,13 @@
       background: linear-gradient(115deg, #075985, #087E8B);
       color: #fff;
     }
-    .reporte-cumplimiento-marca {
-      font-size: 12px;
-      font-weight: 800;
-      letter-spacing: 2px;
+    .reporte-cumplimiento-logo {
+      display: block;
+      width: 170px;
+      max-width: 100%;
+      height: 48px;
+      object-fit: contain;
+      object-position: left center;
     }
     .reporte-cumplimiento-subtitulo {
       margin-top: 4px;
@@ -1223,8 +1226,9 @@
     }
     .reporte-cumplimiento-titulo h2 {
       margin: 13px 0 0;
-      font-size: 19px;
+      font-size: 17px;
       line-height: 1.2;
+      white-space: nowrap;
     }
     .reporte-cumplimiento-periodo {
       display: grid;
@@ -1241,7 +1245,7 @@
     }
     .reporte-cumplimiento-resumen {
       display: grid;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 7px;
       margin: 13px 0 17px;
     }
@@ -1282,6 +1286,14 @@
     }
     .tabla-cumplimiento-semanal colgroup col {
       box-sizing: border-box;
+    }
+    .tabla-cumplimiento-semanal th.encabezado-grupo-visitas {
+      text-align: center;
+      letter-spacing: 1px;
+      font-size: 11px;
+    }
+    .tabla-cumplimiento-semanal thead tr:nth-child(2) th {
+      text-align: center;
     }
     .tabla-cumplimiento-semanal th {
       padding: 8px 6px;
@@ -1372,7 +1384,7 @@
       }
       .reporte-cumplimiento-titulo h2 { font-size: 16px !important; }
       .reporte-cumplimiento-resumen {
-        grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
         margin: 8px 0 10px !important;
         gap: 5px !important;
       }
@@ -3842,39 +3854,37 @@ function iniciarReintentosSincronizacion() {
     cabecera.className = "reporte-cumplimiento-cabecera";
     const titulo = document.createElement("div");
     titulo.className = "reporte-cumplimiento-titulo";
-    const marca = document.createElement("div");
-    marca.className = "reporte-cumplimiento-marca";
-    marca.textContent = "AQUA BUILDERS";
+    const logo = document.createElement("img");
+    logo.className = "reporte-cumplimiento-logo";
+    logo.src = "./assets/logo-aqua-builders.svg";
+    logo.alt = "Aqua Builders";
     const subtitulo = document.createElement("div");
     subtitulo.className = "reporte-cumplimiento-subtitulo";
     subtitulo.textContent = "MANTENIMIENTO DE PISCINAS";
     const nombreReporte = document.createElement("h2");
-    nombreReporte.textContent = "REPORTE DE CUMPLIMIENTO SEMANAL";
-    titulo.append(marca, subtitulo, nombreReporte);
+    nombreReporte.textContent = "REPORTE CUMPLIMIENTO SEMANAL";
+    titulo.append(logo, subtitulo, nombreReporte);
 
     const datosPeriodo = document.createElement("div");
     datosPeriodo.className = "reporte-cumplimiento-periodo";
     const periodo = document.createElement("strong");
     periodo.textContent = "PERÍODO";
-    const periodoValor = document.createElement("span");
-    periodoValor.textContent =
-      fechaLegibleCumplimiento(fechaDesde) + " al " +
-      fechaLegibleCumplimiento(fechaHasta);
+    const desde = document.createElement("span");
+    desde.textContent = "Desde: " + String(fechaDesde).replace(/-/g, "/");
+    const hasta = document.createElement("span");
+    hasta.textContent = "Hasta: " + String(fechaHasta).replace(/-/g, "/");
     const operadorEtiqueta = document.createElement("strong");
     operadorEtiqueta.textContent = "OPERADOR";
     const operadorValor = document.createElement("span");
     operadorValor.textContent = operador;
-    datosPeriodo.append(periodo, periodoValor, operadorEtiqueta, operadorValor);
+    datosPeriodo.append(periodo, desde, hasta, operadorEtiqueta, operadorValor);
     cabecera.append(titulo, datosPeriodo);
     reporte.appendChild(cabecera);
 
     const indicadores = [
-      ["CLIENTES", resumen.clientes ?? filasOrdenadas.length],
-      ["VISITAS ESPERADAS", resumen.programadasEsperadas ?? 0],
-      ["PROGRAMADAS", resumen.programadasRealizadas ?? 0],
-      ["NO PROGRAMADAS", resumen.noProgramadas ?? 0],
-      ["REALIZADAS", resumen.totalRealizadas ?? 0],
-      ["PENDIENTES", resumen.pendientes ?? 0]
+      ["VISITAS CONTRATADAS", resumen.programadasEsperadas ?? 0],
+      ["VISITAS REALIZADAS", resumen.totalRealizadas ?? 0],
+      ["VISITAS PENDIENTES", resumen.pendientes ?? 0]
     ];
     const resumenVisual = document.createElement("section");
     resumenVisual.className = "reporte-cumplimiento-resumen";
@@ -3898,7 +3908,7 @@ function iniciarReintentosSincronizacion() {
     const tabla = document.createElement("table");
     tabla.className = "tabla-cumplimiento-semanal";
     const columnas = document.createElement("colgroup");
-    ["24%", "13%", "8%", "12%", "13%", "9%", "9%", "12%"].forEach(ancho => {
+    ["30%", "25%", "15%", "15%", "15%"].forEach(ancho => {
       const columna = document.createElement("col");
       columna.style.width = ancho;
       columnas.appendChild(columna);
@@ -3906,11 +3916,25 @@ function iniciarReintentosSincronizacion() {
     tabla.appendChild(columnas);
     const thead = document.createElement("thead");
     const encabezado = document.createElement("tr");
-    [
-      "Cliente", "Operador", "Esperadas", "Programadas",
-      "No programadas", "Realizadas", "Pendientes", "Cumplimiento"
-    ].forEach(tituloColumna => agregarCeldaCumplimiento(encabezado, tituloColumna, true));
+    const encabezadoCliente = document.createElement("th");
+    encabezadoCliente.textContent = "Cliente";
+    encabezadoCliente.rowSpan = 2;
+    encabezado.appendChild(encabezadoCliente);
+    const encabezadoOperador = document.createElement("th");
+    encabezadoOperador.textContent = "Operador";
+    encabezadoOperador.rowSpan = 2;
+    encabezado.appendChild(encabezadoOperador);
+    const encabezadoVisitas = document.createElement("th");
+    encabezadoVisitas.textContent = "Visitas";
+    encabezadoVisitas.colSpan = 3;
+    encabezadoVisitas.className = "encabezado-grupo-visitas";
+    encabezado.appendChild(encabezadoVisitas);
     thead.appendChild(encabezado);
+    const subencabezado = document.createElement("tr");
+    ["Contratadas", "Realizadas", "Pendientes"].forEach(texto => {
+      agregarCeldaCumplimiento(subencabezado, texto, true);
+    });
+    thead.appendChild(subencabezado);
     tabla.appendChild(thead);
 
     const tbody = document.createElement("tbody");
@@ -3920,11 +3944,8 @@ function iniciarReintentosSincronizacion() {
         item.cliente,
         item.operador,
         item.programadasEsperadas,
-        item.programadasRealizadas,
-        item.noProgramadas,
         item.totalRealizadas,
-        item.pendientes,
-        (Number(item.cumplimiento) || 0).toFixed(1) + "%"
+        item.pendientes
       ].forEach(valor => agregarCeldaCumplimiento(fila, valor, false));
       tbody.appendChild(fila);
     });
