@@ -1202,12 +1202,38 @@
     }
     .reporte-cumplimiento-cabecera {
       display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 18px;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 12px;
       padding: 15px 17px;
       border-radius: 9px;
       background: linear-gradient(115deg, #075985, #087E8B);
+      color: #fff;
+    }
+    .reporte-cumplimiento-datos {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px 28px;
+      padding-top: 9px;
+      border-top: 1px solid #ffffff70;
+    }
+    .reporte-cumplimiento-grupo {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 7px 14px;
+      font-size: 12px;
+    }
+    .reporte-cumplimiento-grupo strong {
+      font-size: 10px;
+      letter-spacing: 1px;
+      color: #fff;
+    }
+    .reporte-cumplimiento-grupo span {
+      font-size: 12px;
+      font-weight: 600;
       color: #fff;
     }
     .reporte-cumplimiento-logo {
@@ -1384,7 +1410,7 @@
       }
       .reporte-cumplimiento-titulo h2 { font-size: 16px !important; }
       .reporte-cumplimiento-resumen {
-        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
         margin: 8px 0 10px !important;
         gap: 5px !important;
       }
@@ -3866,18 +3892,27 @@ function iniciarReintentosSincronizacion() {
     titulo.append(logo, subtitulo, nombreReporte);
 
     const datosPeriodo = document.createElement("div");
-    datosPeriodo.className = "reporte-cumplimiento-periodo";
+    datosPeriodo.className = "reporte-cumplimiento-datos";
+
+    const grupoPeriodo = document.createElement("div");
+    grupoPeriodo.className = "reporte-cumplimiento-grupo";
     const periodo = document.createElement("strong");
-    periodo.textContent = "PERÍODO";
+    periodo.textContent = "PERÍODO:";
     const desde = document.createElement("span");
     desde.textContent = "Desde: " + String(fechaDesde).replace(/-/g, "/");
     const hasta = document.createElement("span");
     hasta.textContent = "Hasta: " + String(fechaHasta).replace(/-/g, "/");
+    grupoPeriodo.append(periodo, desde, hasta);
+
+    const grupoOperador = document.createElement("div");
+    grupoOperador.className = "reporte-cumplimiento-grupo";
     const operadorEtiqueta = document.createElement("strong");
-    operadorEtiqueta.textContent = "OPERADOR";
+    operadorEtiqueta.textContent = "OPERADOR:";
     const operadorValor = document.createElement("span");
     operadorValor.textContent = operador;
-    datosPeriodo.append(periodo, desde, hasta, operadorEtiqueta, operadorValor);
+    grupoOperador.append(operadorEtiqueta, operadorValor);
+
+    datosPeriodo.append(grupoPeriodo, grupoOperador);
     cabecera.append(titulo, datosPeriodo);
     reporte.appendChild(cabecera);
 
