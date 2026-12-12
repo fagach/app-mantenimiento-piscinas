@@ -4118,6 +4118,62 @@ function iniciarReintentosSincronizacion() {
 
     resultadoCumplimientoSemanal.appendChild(reporte);
     btnImprimirCumplimientoSemanal.hidden = false;
+    prepararPDFParaCompartir();
+  }
+
+  let archivoPDFCompartir = null;
+  let promesaPrepararPDFCompartir = null;
+
+  function cargarLibreriaPDFCompartir() {
+    if (window.html2pdf) return Promise.resolve();
+    if (window.promesaLibreriaHTML2PDF) return window.promesaLibreriaHTML2PDF;
+
+    window.promesaLibreriaHTML2PDF = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js";
+      script.async = true;
+      script.onload = () => window.html2pdf ? resolve() : reject(new Error("No se pudo inicializar el generador PDF."));
+      script.onerror = () => reject(new Error("No se pudo cargar el generador PDF. Revisa tu conexión."));
+      document.head.appendChild(script);
+    });
+    return window.promesaLibreriaHTML2PDF;
+  }
+
+  async function prepararPDFParaCompartir() {
+    const reporte = resultadoCumplimientoSemanal.querySelector(".reporte-cumplimiento-documento");
+    archivoPDFCompartir = null;
+    promesaPrepararPDFCompartir = null;
+    const btnCompartir = document.getElementById("btnCompartirCumplimientoSemanal");
+    if (!reporte) {
+      btnCompartir.disabled = true;
+      return;
+    }
+
+    btnCompartir.disabled = true;
+    estadoCumplimientoSemanal.textContent = "Preparando el PDF para compartir...";
+    promesaPrepararPDFCompartir = (async () => {
+      await cargarLibreriaPDFCompartir();
+      const opciones = {
+        margin: [8, 8, 8, 8],
+        filename: "reporte-cumplimiento-semanal.pdf",
+        image: { type: "jpeg", quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff", windowWidth: 1024 },
+        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+        pagebreak: { mode: ["css", "legacy"], avoid: ["tr", ".reporte-cumplimiento-cabecera"] }
+      };
+      const blob = await window.html2pdf().set(opciones).from(reporte).outputPdf("blob");
+      archivoPDFCompartir = new File([blob], "reporte-cumplimiento-semanal.pdf", { type: "application/pdf" });
+      if (!navigator.canShare || !navigator.canShare({ files: [archivoPDFCompartir] })) {
+        throw new Error("Este navegador no permite compartir archivos PDF directamente.");
+      }
+      estadoCumplimientoSemanal.textContent = "PDF listo. Pulsa Compartir para elegir WhatsApp u otra aplicación.";
+      btnCompartir.disabled = false;
+    })().catch(error => {
+      archivoPDFCompartir = null;
+      estadoCumplimientoSemanal.textContent = error.message || "No se pudo preparar el PDF para compartir.";
+      btnCompartir.disabled = false;
+    });
+    await promesaPrepararPDFCompartir;
   }
 
   btnImprimirCumplimientoSemanal.addEventListener("click", () => {
@@ -4125,13 +4181,27 @@ function iniciarReintentosSincronizacion() {
     window.print();
   });
 
-  document.getElementById("btnCompartirCumplimientoSemanal").addEventListener("click", () => {
+  document.getElementById("btnCompartirCumplimientoSemanal").addEventListener("click", async () => {
     if (!resultadoCumplimientoSemanal.querySelector(".reporte-cumplimiento-documento")) {
       estadoCumplimientoSemanal.textContent = "Primero consulta el reporte para poder compartirlo.";
       return;
     }
-    estadoCumplimientoSemanal.textContent =
-      "Para enviarlo como PDF por WhatsApp, pulsa Descargar y guarda el archivo. Después podrás adjuntarlo desde WhatsApp.";
+    if (!archivoPDFCompartir) {
+      if (promesaPrepararPDFCompartir) await promesaPrepararPDFCompartir;
+      if (!archivoPDFCompartir) return;
+    }
+    try {
+      await navigator.share({
+        files: [archivoPDFCompartir],
+        title: "Reporte de cumplimiento semanal",
+        text: "Reporte de cumplimiento semanal · Aqua Builders"
+      });
+      estadoCumplimientoSemanal.textContent = "Se abrió la opción de compartir del dispositivo.";
+    } catch (error) {
+      if (error.name !== "AbortError") {
+        estadoCumplimientoSemanal.textContent = "No se pudo abrir la opción de compartir. Comprueba que el navegador tenga permiso para compartir archivos.";
+      }
+    }
   });
 
   btnConsultarCumplimientoSemanal.addEventListener("click", async () => {
