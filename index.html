@@ -3464,7 +3464,7 @@ function iniciarReintentosSincronizacion() {
     document.getElementById("panelCumplimientoSemanal");
   const listaReportes = seccionReportes.querySelector(".reportes-lista");
 
-  function abrirPanelCumplimientoSemanal() {
+  async function abrirPanelCumplimientoSemanal() {
     listaReportes.hidden = true;
     panelCumplimientoSemanal.hidden = false;
     document.getElementById("btnVolverReportes").hidden = true;
@@ -3472,11 +3472,49 @@ function iniciarReintentosSincronizacion() {
     const esAdministrador = perfilSesion?.perfil === "Administrador";
     filtroOperadorCumplimiento.hidden = !esAdministrador;
 
-    if (esAdministrador && operadorCumplimientoSemanal.options.length === 0) {
-      const opcionTodos = document.createElement("option");
-      opcionTodos.value = "";
-      opcionTodos.textContent = "Todos los operadores";
-      operadorCumplimientoSemanal.appendChild(opcionTodos);
+    if (!esAdministrador) return;
+
+    operadorCumplimientoSemanal.replaceChildren();
+    const opcionTodos = document.createElement("option");
+    opcionTodos.value = "";
+    opcionTodos.textContent = "Todos los operadores";
+    operadorCumplimientoSemanal.appendChild(opcionTodos);
+    operadorCumplimientoSemanal.disabled = true;
+
+    if (!navigator.onLine || !sessionTokenPWA) {
+      estadoCumplimientoSemanal.textContent =
+        "Conéctate a Internet e inicia sesión para cargar los operadores.";
+      operadorCumplimientoSemanal.disabled = false;
+      return;
+    }
+
+    estadoCumplimientoSemanal.textContent = "Cargando operadores...";
+    try {
+      const respuesta = await solicitarServidor({
+        accion: "listarOperadoresCollage",
+        sessionToken: sessionTokenPWA
+      });
+
+      if (!respuesta || !respuesta.ok || !Array.isArray(respuesta.operadores)) {
+        throw new Error(respuesta?.error || "No se recibió la lista de operadores.");
+      }
+
+      respuesta.operadores.forEach(nombre => {
+        const nombreOperador = String(nombre || "").trim();
+        if (!nombreOperador) return;
+        const opcion = document.createElement("option");
+        opcion.value = nombreOperador;
+        opcion.textContent = nombreOperador;
+        operadorCumplimientoSemanal.appendChild(opcion);
+      });
+
+      estadoCumplimientoSemanal.textContent = "";
+    } catch (error) {
+      estadoCumplimientoSemanal.textContent =
+        "No se pudieron cargar los operadores: " +
+        (error?.message || String(error));
+    } finally {
+      operadorCumplimientoSemanal.disabled = false;
     }
   }
 
