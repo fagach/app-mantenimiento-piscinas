@@ -1733,9 +1733,6 @@
     <p id="estadoSesion" class="indicador indicador-sesion" role="status" aria-live="polite">
       Verificando sesión de Google...
     </p>
-    <p id="contadorSesion" class="indicador indicador-sesion" role="status" aria-live="off" hidden>
-      Tiempo restante de sesión: calculando...
-    </p>
     <p id="estadoInternet" class="indicador indicador-conexion" role="status" aria-live="polite">
       Comprobando acceso a Internet...
     </p>
@@ -2137,11 +2134,7 @@ function actualizarEstadoSesion(mensaje) {
 let intervaloContadorSesion = null;
 
 function actualizarContadorSesion() {
-  const contador = document.getElementById("contadorSesion");
-  if (!contador) return;
-
   if (!sessionTokenPWA) {
-    contador.hidden = true;
     if (intervaloContadorSesion !== null) {
       clearInterval(intervaloContadorSesion);
       intervaloContadorSesion = null;
@@ -2149,10 +2142,10 @@ function actualizarContadorSesion() {
     return;
   }
 
-  contador.hidden = false;
+  const contador = estadoSesion;
   const inicio = Number(localStorage.getItem(CLAVE_INICIO_SESION_PWA) || 0);
   if (!inicio || !Number.isFinite(inicio) || inicio > Date.now()) {
-    contador.textContent = "Tiempo restante de sesión: no disponible";
+    contador.textContent = "Sesión activa, caduca en tiempo no disponible.";
   } else {
     const restante = Math.max(0, DURACION_SESION_PWA_MS - (Date.now() - inicio));
     if (restante === 0) {
@@ -2161,10 +2154,10 @@ function actualizarContadorSesion() {
       const minutos = Math.ceil(restante / 60000);
       const horasRestantes = Math.floor(minutos / 60);
       const minutosRestantes = minutos % 60;
-      contador.textContent =
-        "Tiempo restante de sesión: " +
-        (horasRestantes ? horasRestantes + " h " : "") +
-        minutosRestantes + " min";
+      const tiempo = horasRestantes
+        ? horasRestantes + " h " + minutosRestantes + " min"
+        : minutosRestantes + " min";
+      contador.textContent = "Sesión activa, caduca en " + tiempo + ".";
     }
   }
 
@@ -2323,7 +2316,7 @@ async function restaurarSesionGuardada() {
       resultado.perfil !== "Administrador";
     actualizarUbicacionBotonGoogle();
     estadoUsuario.textContent = "Sesión recuperada: " + resultado.correo + ".";
-    actualizarEstadoSesion("Sesión activa. Vence a las 12 horas de su creación.");
+    actualizarContadorSesion();
     if (resultado.perfil === "Administrador") {
       const estadoCarpeta = document.getElementById("estadoAutorizacionFotos");
       estadoCarpeta.textContent = "Consultando autorización de la carpeta...";
@@ -2593,7 +2586,7 @@ async function recibirCredencialGoogle(respuesta) {
     actualizarAvisoInicioSesion();
     idTokenGoogle = credencialGoogle;
     document.getElementById("btnCerrarSesion").hidden = false;
-    actualizarEstadoSesion("Sesión activa durante un máximo de 12 horas.");
+    actualizarContadorSesion();
 
     let correoGoogle = sesion.correo || "cuenta autorizada";
     estadoUsuario.textContent = "Sesión iniciada como " + correoGoogle + ".";
