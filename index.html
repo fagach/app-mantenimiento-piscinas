@@ -1202,39 +1202,17 @@
     }
     .reporte-cumplimiento-cabecera {
       display: flex;
-      flex-direction: column;
-      align-items: stretch;
-      gap: 12px;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 18px;
       padding: 15px 17px;
       border-radius: 9px;
       background: linear-gradient(115deg, #075985, #087E8B);
       color: #fff;
     }
-    .reporte-cumplimiento-datos {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px 28px;
-      padding-top: 9px;
-      border-top: 1px solid #ffffff70;
-    }
-    .reporte-cumplimiento-grupo {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      gap: 7px 14px;
-      font-size: 12px;
-    }
-    .reporte-cumplimiento-grupo strong {
-      font-size: 10px;
-      letter-spacing: 1px;
-      color: #fff;
-    }
-    .reporte-cumplimiento-grupo span {
-      font-size: 12px;
-      font-weight: 600;
-      color: #fff;
+    .reporte-cumplimiento-titulo {
+      flex: 1;
+      min-width: 0;
     }
     .reporte-cumplimiento-logo {
       display: block;
@@ -1254,6 +1232,7 @@
       margin: 13px 0 0;
       font-size: 17px;
       line-height: 1.2;
+      text-align: center;
       white-space: nowrap;
     }
     .reporte-cumplimiento-periodo {
@@ -1262,12 +1241,13 @@
       min-width: 205px;
       font-size: 12px;
       text-align: right;
+      flex-shrink: 0;
     }
     .reporte-cumplimiento-periodo strong {
       margin-top: 3px;
-      font-size: 9px;
+      font-size: 10px;
       letter-spacing: 1px;
-      opacity: .8;
+      opacity: .9;
     }
     .reporte-cumplimiento-resumen {
       display: grid;
@@ -3892,27 +3872,18 @@ function iniciarReintentosSincronizacion() {
     titulo.append(logo, subtitulo, nombreReporte);
 
     const datosPeriodo = document.createElement("div");
-    datosPeriodo.className = "reporte-cumplimiento-datos";
-
-    const grupoPeriodo = document.createElement("div");
-    grupoPeriodo.className = "reporte-cumplimiento-grupo";
+    datosPeriodo.className = "reporte-cumplimiento-periodo";
     const periodo = document.createElement("strong");
-    periodo.textContent = "PERÍODO:";
+    periodo.textContent = "PERÍODO";
     const desde = document.createElement("span");
     desde.textContent = "Desde: " + String(fechaDesde).replace(/-/g, "/");
     const hasta = document.createElement("span");
     hasta.textContent = "Hasta: " + String(fechaHasta).replace(/-/g, "/");
-    grupoPeriodo.append(periodo, desde, hasta);
-
-    const grupoOperador = document.createElement("div");
-    grupoOperador.className = "reporte-cumplimiento-grupo";
     const operadorEtiqueta = document.createElement("strong");
-    operadorEtiqueta.textContent = "OPERADOR:";
+    operadorEtiqueta.textContent = "OPERADOR";
     const operadorValor = document.createElement("span");
     operadorValor.textContent = operador;
-    grupoOperador.append(operadorEtiqueta, operadorValor);
-
-    datosPeriodo.append(grupoPeriodo, grupoOperador);
+    datosPeriodo.append(periodo, desde, hasta, operadorEtiqueta, operadorValor);
     cabecera.append(titulo, datosPeriodo);
     reporte.appendChild(cabecera);
 
