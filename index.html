@@ -171,6 +171,29 @@
       padding: 6px;
     }
 
+    /* Icono visual de la futura sección Reportes y Consultas. */
+    #iconoConsultas {
+      box-sizing: border-box;
+      flex: 0 0 40px;
+      width: 40px;
+      height: 36px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      background: #D97706;
+      color: #ffffff;
+    }
+    #iconoConsultas svg {
+      width: 21px;
+      height: 21px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
     /* Guardar Visita destaca en azul intenso cuando está habilitado. */
     button[type="submit"]:not(:disabled) {
       background: #1565C0;
@@ -1348,6 +1371,16 @@
         <path d="m4 18 4-4 3 3 2-2 4 4"/>
       </svg>
     </button>
+    <span id="iconoConsultas" role="img" aria-label="Reportes y Consultas" title="Reportes y Consultas">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M6 3.5h8l4 4V13"/>
+        <path d="M14 3.5v4h4"/>
+        <path d="M6 3.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h6"/>
+        <path d="M7.5 16v-3M10.5 16v-5M7.5 18.5h3"/>
+        <circle cx="17" cy="17" r="3.5"/>
+        <path d="m19.6 19.6 2 2"/>
+      </svg>
+    </span>
   </div>
 </form>
 
