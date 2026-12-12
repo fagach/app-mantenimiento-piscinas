@@ -184,14 +184,33 @@
       background: #D97706;
       color: #ffffff;
     }
-    #iconoConsultas svg {
-      width: 21px;
-      height: 21px;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 1.8;
-      stroke-linecap: round;
-      stroke-linejoin: round;
+    .acciones-guardar-visita #iconoConsultas {
+      flex: 0 0 40px !important;
+      width: 40px !important;
+      min-width: 40px !important;
+      height: 36px !important;
+      min-height: 36px !important;
+      padding: 6px !important;
+      color: #ffffff !important;
+      background: #D97706 !important;
+    }
+    .acciones-guardar-visita #iconoConsultas svg {
+      display: block !important;
+      flex: 0 0 22px !important;
+      width: 22px !important;
+      min-width: 22px !important;
+      height: 22px !important;
+      min-height: 22px !important;
+      overflow: visible !important;
+      fill: none !important;
+      stroke: #ffffff !important;
+      stroke-width: 1.8 !important;
+      stroke-linecap: round !important;
+      stroke-linejoin: round !important;
+    }
+    .acciones-guardar-visita #iconoConsultas svg path,
+    .acciones-guardar-visita #iconoConsultas svg circle {
+      vector-effect: non-scaling-stroke;
     }
 
     /* Guardar Visita destaca en azul intenso cuando está habilitado. */
