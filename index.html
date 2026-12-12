@@ -1201,17 +1201,17 @@
       box-shadow: 0 3px 12px #0000000d;
     }
     .reporte-cumplimiento-cabecera {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 18px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: start;
+      column-gap: 18px;
+      row-gap: 8px;
       padding: 15px 17px;
       border-radius: 9px;
       background: linear-gradient(115deg, #075985, #087E8B);
       color: #fff;
     }
     .reporte-cumplimiento-titulo {
-      flex: 1;
       min-width: 0;
     }
     .reporte-cumplimiento-logo {
@@ -1228,8 +1228,10 @@
       letter-spacing: 1px;
       opacity: .9;
     }
-    .reporte-cumplimiento-titulo h2 {
-      margin: 13px 0 0;
+    .reporte-cumplimiento-cabecera > h2 {
+      grid-column: 1 / -1;
+      width: 100%;
+      margin: 5px 0 0;
       font-size: 17px;
       line-height: 1.2;
       text-align: center;
@@ -3869,7 +3871,7 @@ function iniciarReintentosSincronizacion() {
     subtitulo.textContent = "MANTENIMIENTO DE PISCINAS";
     const nombreReporte = document.createElement("h2");
     nombreReporte.textContent = "REPORTE CUMPLIMIENTO SEMANAL";
-    titulo.append(logo, subtitulo, nombreReporte);
+    titulo.append(logo, subtitulo);
 
     const datosPeriodo = document.createElement("div");
     datosPeriodo.className = "reporte-cumplimiento-periodo";
@@ -3884,7 +3886,7 @@ function iniciarReintentosSincronizacion() {
     const operadorValor = document.createElement("span");
     operadorValor.textContent = operador;
     datosPeriodo.append(periodo, desde, hasta, operadorEtiqueta, operadorValor);
-    cabecera.append(titulo, datosPeriodo);
+    cabecera.append(titulo, datosPeriodo, nombreReporte);
     reporte.appendChild(cabecera);
 
     const totalContratadas = Number(resumen.programadasEsperadas ?? 0);
