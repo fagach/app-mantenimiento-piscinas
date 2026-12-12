@@ -1261,7 +1261,7 @@
     <h2>Reportes y Consultas</h2>
     <p class="note">Selecciona el informe que deseas consultar.</p>
     <div class="reportes-lista">
-      <div class="reporte-opcion">
+      <div class="reporte-opcion" id="opcionCumplimientoSemanal" role="button" tabindex="0" aria-controls="panelCumplimientoSemanal">
         <strong>1. Cumplimiento semanal</strong>
         <span class="note">Consulta el cumplimiento de las visitas programadas por semana y operador.</span>
       </div>
@@ -1277,6 +1277,21 @@
         <strong>4. Reporte de novedades</strong>
         <span class="note">Consulta las novedades registradas durante el mantenimiento.</span>
       </div>
+    </div>
+    <div id="panelCumplimientoSemanal" hidden>
+      <h3>Cumplimiento semanal</h3>
+      <label for="fechaCumplimientoSemanal">Semana (selecciona el lunes)</label>
+      <input type="date" id="fechaCumplimientoSemanal">
+      <div id="filtroOperadorCumplimiento" hidden>
+        <label for="operadorCumplimientoSemanal">Operador</label>
+        <select id="operadorCumplimientoSemanal">
+          <option value="">Todos los operadores</option>
+        </select>
+      </div>
+      <button type="button" id="btnConsultarCumplimientoSemanal">Consultar reporte</button>
+      <p id="estadoCumplimientoSemanal" class="note" role="status" aria-live="polite"></p>
+      <div id="resultadoCumplimientoSemanal"></div>
+      <button type="button" class="secondary" id="btnVolverListaReportes">Volver a reportes</button>
     </div>
     <button type="button" class="secondary reportes-volver" id="btnVolverReportes">Volver al mantenimiento</button>
   </section>
@@ -3441,6 +3456,35 @@ function iniciarReintentosSincronizacion() {
     mainApp.classList.remove("modo-reportes");
     seccionReportes.hidden = true;
     window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  const opcionCumplimientoSemanal =
+    document.getElementById("opcionCumplimientoSemanal");
+  const panelCumplimientoSemanal =
+    document.getElementById("panelCumplimientoSemanal");
+  const listaReportes = seccionReportes.querySelector(".reportes-lista");
+
+  function abrirPanelCumplimientoSemanal() {
+    listaReportes.hidden = true;
+    panelCumplimientoSemanal.hidden = false;
+    document.getElementById("btnVolverReportes").hidden = true;
+  }
+
+  opcionCumplimientoSemanal.addEventListener(
+    "click",
+    abrirPanelCumplimientoSemanal
+  );
+  opcionCumplimientoSemanal.addEventListener("keydown", event => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      abrirPanelCumplimientoSemanal();
+    }
+  });
+
+  document.getElementById("btnVolverListaReportes").addEventListener("click", () => {
+    panelCumplimientoSemanal.hidden = true;
+    listaReportes.hidden = false;
+    document.getElementById("btnVolverReportes").hidden = false;
   });
 
   function aplicarTransformacionVisorCollage() {
