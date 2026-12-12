@@ -3812,6 +3812,7 @@ function iniciarReintentosSincronizacion() {
   });
 
   document.getElementById("btnVolverReportes").addEventListener("click", () => {
+    limpiarEstadoReportes();
     mainApp.classList.remove("modo-reportes");
     seccionReportes.hidden = true;
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -3902,8 +3903,7 @@ function iniciarReintentosSincronizacion() {
   });
 
   document.getElementById("btnVolverListaReportes").addEventListener("click", () => {
-    panelCumplimientoSemanal.hidden = true;
-    listaReportes.hidden = false;
+    limpiarEstadoReportes();
   });
 
   const fechaCumplimientoSemanal =
@@ -3937,6 +3937,18 @@ function iniciarReintentosSincronizacion() {
 
   const btnImprimirCumplimientoSemanal =
     document.getElementById("btnImprimirCumplimientoSemanal");
+
+  function limpiarEstadoReportes() {
+    panelCumplimientoSemanal.hidden = true;
+    listaReportes.hidden = false;
+    resultadoCumplimientoSemanal.replaceChildren();
+    estadoCumplimientoSemanal.textContent = "";
+    btnImprimirCumplimientoSemanal.hidden = true;
+    btnConsultarCumplimientoSemanal.disabled = false;
+    fechaCumplimientoSemanal.value = lunesSemanaActualCumplimiento();
+    operadorCumplimientoSemanal.value = "";
+    filtroOperadorCumplimiento.hidden = true;
+  }
 
   function fechaLegibleCumplimiento(fechaISO) {
     if (!fechaISO) return "";
