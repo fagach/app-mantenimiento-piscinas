@@ -3468,6 +3468,16 @@ function iniciarReintentosSincronizacion() {
     listaReportes.hidden = true;
     panelCumplimientoSemanal.hidden = false;
     document.getElementById("btnVolverReportes").hidden = true;
+
+    const esAdministrador = perfilSesion?.perfil === "Administrador";
+    filtroOperadorCumplimiento.hidden = !esAdministrador;
+
+    if (esAdministrador && operadorCumplimientoSemanal.options.length === 0) {
+      const opcionTodos = document.createElement("option");
+      opcionTodos.value = "";
+      opcionTodos.textContent = "Todos los operadores";
+      operadorCumplimientoSemanal.appendChild(opcionTodos);
+    }
   }
 
   opcionCumplimientoSemanal.addEventListener(
@@ -3510,10 +3520,6 @@ function iniciarReintentosSincronizacion() {
   }
 
   fechaCumplimientoSemanal.value = lunesSemanaActualCumplimiento();
-  const esAdministradorCumplimiento =
-    perfilSesion?.perfil === "Administrador";
-  filtroOperadorCumplimiento.hidden = !esAdministradorCumplimiento;
-
   function agregarCeldaCumplimiento(fila, valor, encabezado) {
     const celda = document.createElement(encabezado ? "th" : "td");
     celda.textContent = valor == null ? "" : String(valor);
