@@ -4157,9 +4157,24 @@ function iniciarReintentosSincronizacion() {
         margin: [8, 8, 8, 8],
         filename: "reporte-cumplimiento-semanal.pdf",
         image: { type: "jpeg", quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff", windowWidth: 1024 },
+        html2canvas: {
+          scale: 1.5,
+          useCORS: true,
+          backgroundColor: "#ffffff",
+          windowWidth: 1024,
+          windowHeight: Math.max(
+            reporte.scrollHeight,
+            document.documentElement.scrollHeight,
+            window.innerHeight
+          ),
+          scrollX: 0,
+          scrollY: 0
+        },
         jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-        pagebreak: { mode: ["css", "legacy"], avoid: ["tr", ".reporte-cumplimiento-cabecera"] }
+        pagebreak: {
+          mode: ["css", "legacy"],
+          avoid: ["tr", ".reporte-cumplimiento-cabecera"]
+        }
       };
       const blob = await window.html2pdf().set(opciones).from(reporte).outputPdf("blob");
       archivoPDFCompartir = new File([blob], "reporte-cumplimiento-semanal.pdf", { type: "application/pdf" });
