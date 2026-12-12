@@ -3605,7 +3605,15 @@ function iniciarReintentosSincronizacion() {
     ].forEach(titulo => agregarCeldaCumplimiento(encabezado, titulo, true));
     tabla.appendChild(encabezado);
 
-    resultado.filas.forEach(item => {
+    const filasOrdenadas = [...(resultado.filas || [])].sort((a, b) =>
+      String(a.cliente || "").localeCompare(
+        String(b.cliente || ""),
+        "es",
+        { sensitivity: "base", numeric: true }
+      )
+    );
+
+    filasOrdenadas.forEach(item => {
       const fila = document.createElement("tr");
       [
         item.cliente,
