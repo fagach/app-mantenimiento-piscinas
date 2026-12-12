@@ -3499,9 +3499,23 @@ function iniciarReintentosSincronizacion() {
         throw new Error(respuesta?.error || "No se recibió la lista de operadores.");
       }
 
-      respuesta.operadores.forEach(nombre => {
-        const nombreOperador = String(nombre || "").trim();
-        if (!nombreOperador) return;
+      const nombresOperadores = respuesta.operadores
+        .map(nombre => String(nombre || "").trim())
+        .filter(Boolean);
+
+      // El administrador también puede tener clientes asignados como operador.
+      const nombreSesion = String(perfilSesion?.nombre || "").trim();
+      if (
+        nombreSesion &&
+        !nombresOperadores.some(nombre =>
+          nombre.localeCompare(nombreSesion, "es", { sensitivity: "base" }) === 0
+        )
+      ) {
+        nombresOperadores.push(nombreSesion);
+      }
+
+      nombresOperadores.sort((a, b) => a.localeCompare(b, "es"));
+      nombresOperadores.forEach(nombreOperador => {
         const opcion = document.createElement("option");
         opcion.value = nombreOperador;
         opcion.textContent = nombreOperador;
