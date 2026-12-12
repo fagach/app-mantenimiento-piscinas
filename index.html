@@ -1588,7 +1588,7 @@
           <span>Consultar</span>
         </button>
         <button type="button" class="accion-reporte" id="btnImprimirCumplimientoSemanal"
-                aria-label="Descargar" title="Descargar" hidden>
+                aria-label="Descargar" title="Descargar">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5"></path><path d="M5 17v4h14v-4"></path></svg>
           <span>Descargar</span>
         </button>
@@ -3826,7 +3826,6 @@ function iniciarReintentosSincronizacion() {
   async function abrirPanelCumplimientoSemanal() {
     listaReportes.hidden = true;
     panelCumplimientoSemanal.hidden = false;
-    document.getElementById("btnVolverReportes").hidden = true;
 
     const esAdministrador = perfilSesion?.perfil === "Administrador";
     filtroOperadorCumplimiento.hidden = !esAdministrador;
@@ -3905,7 +3904,6 @@ function iniciarReintentosSincronizacion() {
   document.getElementById("btnVolverListaReportes").addEventListener("click", () => {
     panelCumplimientoSemanal.hidden = true;
     listaReportes.hidden = false;
-    document.getElementById("btnVolverReportes").hidden = false;
   });
 
   const fechaCumplimientoSemanal =
