@@ -1277,8 +1277,11 @@
     .tabla-cumplimiento-semanal {
       width: 100%;
       border-collapse: collapse;
-      table-layout: auto;
+      table-layout: fixed;
       font-size: 11px;
+    }
+    .tabla-cumplimiento-semanal colgroup col {
+      box-sizing: border-box;
     }
     .tabla-cumplimiento-semanal th {
       padding: 8px 6px;
@@ -1298,9 +1301,14 @@
     }
     .tabla-cumplimiento-semanal th:first-child,
     .tabla-cumplimiento-semanal td:first-child {
-      min-width: 150px;
       text-align: left;
       white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .tabla-cumplimiento-semanal th,
+    .tabla-cumplimiento-semanal td {
+      box-sizing: border-box;
+      overflow-wrap: break-word;
     }
     .tabla-cumplimiento-semanal tbody tr:nth-child(even) {
       background: #f1f7fa;
@@ -1385,6 +1393,9 @@
       .tabla-cumplimiento-semanal td {
         padding: 4px !important;
         font-size: 8px !important;
+      }
+      .tabla-cumplimiento-semanal {
+        table-layout: fixed !important;
       }
       .tabla-cumplimiento-semanal th:first-child,
       .tabla-cumplimiento-semanal td:first-child {
@@ -3886,6 +3897,13 @@ function iniciarReintentosSincronizacion() {
 
     const tabla = document.createElement("table");
     tabla.className = "tabla-cumplimiento-semanal";
+    const columnas = document.createElement("colgroup");
+    ["24%", "13%", "8%", "12%", "13%", "9%", "9%", "12%"].forEach(ancho => {
+      const columna = document.createElement("col");
+      columna.style.width = ancho;
+      columnas.appendChild(columna);
+    });
+    tabla.appendChild(columnas);
     const thead = document.createElement("thead");
     const encabezado = document.createElement("tr");
     [
