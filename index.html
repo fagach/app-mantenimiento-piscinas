@@ -1185,6 +1185,214 @@
       outline-offset: 2px;
     }
 
+  
+    /* Presentación del reporte semanal y formato de impresión PDF. */
+    .btn-pdf-cumplimiento {
+      background: #087E8B;
+      color: #fff;
+    }
+    .reporte-cumplimiento-documento {
+      margin-top: 14px;
+      padding: 18px;
+      border: 1px solid #d7e2ea;
+      border-radius: 12px;
+      background: #fff;
+      color: #172033;
+      box-shadow: 0 3px 12px #0000000d;
+    }
+    .reporte-cumplimiento-cabecera {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 18px;
+      padding: 15px 17px;
+      border-radius: 9px;
+      background: linear-gradient(115deg, #075985, #087E8B);
+      color: #fff;
+    }
+    .reporte-cumplimiento-marca {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 2px;
+    }
+    .reporte-cumplimiento-subtitulo {
+      margin-top: 4px;
+      font-size: 10px;
+      letter-spacing: 1px;
+      opacity: .9;
+    }
+    .reporte-cumplimiento-titulo h2 {
+      margin: 13px 0 0;
+      font-size: 19px;
+      line-height: 1.2;
+    }
+    .reporte-cumplimiento-periodo {
+      display: grid;
+      gap: 4px;
+      min-width: 205px;
+      font-size: 12px;
+      text-align: right;
+    }
+    .reporte-cumplimiento-periodo strong {
+      margin-top: 3px;
+      font-size: 9px;
+      letter-spacing: 1px;
+      opacity: .8;
+    }
+    .reporte-cumplimiento-resumen {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 7px;
+      margin: 13px 0 17px;
+    }
+    .reporte-cumplimiento-indicador {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 0;
+      padding: 10px 5px;
+      border: 1px solid #dce7ed;
+      border-radius: 7px;
+      background: #f1f7fa;
+      text-align: center;
+    }
+    .reporte-cumplimiento-indicador strong {
+      color: #075985;
+      font-size: 21px;
+      line-height: 1.1;
+    }
+    .reporte-cumplimiento-indicador span {
+      margin-top: 5px;
+      color: #475569;
+      font-size: 9px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .reporte-cumplimiento-detalle-titulo {
+      margin: 0 0 7px;
+      color: #075985;
+      font-size: 13px;
+      letter-spacing: .7px;
+    }
+    .tabla-cumplimiento-semanal {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: auto;
+      font-size: 11px;
+    }
+    .tabla-cumplimiento-semanal th {
+      padding: 8px 6px;
+      border: 1px solid #075985;
+      background: #087E8B;
+      color: #fff;
+      font-size: 10px;
+      line-height: 1.2;
+      text-align: center;
+      white-space: normal;
+    }
+    .tabla-cumplimiento-semanal td {
+      padding: 7px 6px;
+      border: 1px solid #d8e2e8;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .tabla-cumplimiento-semanal th:first-child,
+    .tabla-cumplimiento-semanal td:first-child {
+      min-width: 150px;
+      text-align: left;
+      white-space: normal;
+    }
+    .tabla-cumplimiento-semanal tbody tr:nth-child(even) {
+      background: #f1f7fa;
+    }
+    .tabla-cumplimiento-semanal tbody tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .reporte-cumplimiento-vacio {
+      padding: 15px;
+      color: #64748b;
+      text-align: center;
+    }
+    .reporte-cumplimiento-pie {
+      margin-top: 13px;
+      padding-top: 7px;
+      border-top: 1px solid #d8e2e8;
+      color: #64748b;
+      font-size: 9px;
+      text-align: right;
+    }
+    @media (max-width: 700px) {
+      .reporte-cumplimiento-documento { padding: 9px; overflow-x: auto; }
+      .reporte-cumplimiento-cabecera { min-width: 650px; }
+      .reporte-cumplimiento-resumen { min-width: 650px; }
+      .tabla-cumplimiento-semanal { min-width: 760px; }
+    }
+    @media print {
+      @page { size: A4 landscape; margin: 10mm; }
+      html, body {
+        width: 100%;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+        color: #172033 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      body * { visibility: hidden !important; }
+      #resultadoCumplimientoSemanal,
+      #resultadoCumplimientoSemanal * { visibility: visible !important; }
+      #resultadoCumplimientoSemanal {
+        position: absolute !important;
+        inset: 0 auto auto 0 !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .reporte-cumplimiento-documento {
+        margin: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        overflow: visible !important;
+      }
+      .reporte-cumplimiento-cabecera {
+        padding: 9px 12px !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .reporte-cumplimiento-titulo h2 { font-size: 16px !important; }
+      .reporte-cumplimiento-resumen {
+        grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+        margin: 8px 0 10px !important;
+        gap: 5px !important;
+      }
+      .reporte-cumplimiento-indicador { padding: 6px 3px !important; }
+      .reporte-cumplimiento-indicador strong { font-size: 16px !important; }
+      .reporte-cumplimiento-indicador span { font-size: 8px !important; }
+      .reporte-cumplimiento-detalle-titulo { margin-bottom: 5px !important; }
+      .tabla-cumplimiento-semanal {
+        width: 100% !important;
+        min-width: 0 !important;
+        font-size: 9px !important;
+      }
+      .tabla-cumplimiento-semanal thead { display: table-header-group; }
+      .tabla-cumplimiento-semanal th {
+        padding: 5px 4px !important;
+        font-size: 8px !important;
+      }
+      .tabla-cumplimiento-semanal td {
+        padding: 4px !important;
+        font-size: 8px !important;
+      }
+      .tabla-cumplimiento-semanal th:first-child,
+      .tabla-cumplimiento-semanal td:first-child {
+        min-width: 0 !important;
+      }
+      .reporte-cumplimiento-pie { margin-top: 7px !important; }
+    }
+
   </style>
 </head>
 <body>
@@ -1289,6 +1497,7 @@
         </select>
       </div>
       <button type="button" id="btnConsultarCumplimientoSemanal">Consultar reporte</button>
+      <button type="button" id="btnImprimirCumplimientoSemanal" class="btn-pdf-cumplimiento" hidden>Guardar / imprimir PDF</button>
       <p id="estadoCumplimientoSemanal" class="note" role="status" aria-live="polite"></p>
       <div id="resultadoCumplimientoSemanal"></div>
       <button type="button" class="secondary" id="btnVolverListaReportes">Volver a reportes</button>
@@ -3578,32 +3787,21 @@ function iniciarReintentosSincronizacion() {
     fila.appendChild(celda);
   }
 
+  const btnImprimirCumplimientoSemanal =
+    document.getElementById("btnImprimirCumplimientoSemanal");
+
+  function fechaLegibleCumplimiento(fechaISO) {
+    if (!fechaISO) return "";
+    const partes = String(fechaISO).split("-").map(Number);
+    if (partes.length !== 3 || partes.some(Number.isNaN)) return String(fechaISO);
+    return new Date(partes[0], partes[1] - 1, partes[2], 12)
+      .toLocaleDateString("es-EC", {
+        day: "2-digit", month: "long", year: "numeric"
+      });
+  }
+
   function mostrarResultadoCumplimiento(resultado) {
     resultadoCumplimientoSemanal.replaceChildren();
-
-    const resumen = resultado.resumen || {};
-    const resumenTexto = document.createElement("p");
-    resumenTexto.className = "note";
-    resumenTexto.textContent =
-      "Clientes: " + (resumen.clientes ?? resultado.filas.length) +
-      " · Esperadas: " + (resumen.programadasEsperadas ?? 0) +
-      " · Programadas: " + (resumen.programadasRealizadas ?? 0) +
-      " · No programadas: " + (resumen.noProgramadas ?? 0) +
-      " · Realizadas: " + (resumen.totalRealizadas ?? 0) +
-      " · Pendientes: " + (resumen.pendientes ?? 0);
-    resultadoCumplimientoSemanal.appendChild(resumenTexto);
-
-    const contenedorTabla = document.createElement("div");
-    contenedorTabla.style.overflowX = "auto";
-    const tabla = document.createElement("table");
-    tabla.style.width = "100%";
-    tabla.style.borderCollapse = "collapse";
-    const encabezado = document.createElement("tr");
-    [
-      "Cliente", "Operador", "Esperadas", "Programadas",
-      "No programadas", "Realizadas", "Pendientes", "Cumplimiento"
-    ].forEach(titulo => agregarCeldaCumplimiento(encabezado, titulo, true));
-    tabla.appendChild(encabezado);
 
     const filasOrdenadas = [...(resultado.filas || [])].sort((a, b) =>
       String(a.cliente || "").localeCompare(
@@ -3612,7 +3810,92 @@ function iniciarReintentosSincronizacion() {
         { sensitivity: "base", numeric: true }
       )
     );
+    const resumen = resultado.resumen || {};
+    const fechaDesde = resultado.semanaDesde || fechaCumplimientoSemanal.value;
+    const fechaHasta = resultado.semanaHasta || (() => {
+      const sabado = new Date(fechaDesde + "T12:00:00");
+      sabado.setDate(sabado.getDate() + 5);
+      return sabado.getFullYear() + "-" +
+        String(sabado.getMonth() + 1).padStart(2, "0") + "-" +
+        String(sabado.getDate()).padStart(2, "0");
+    })();
+    const operador = resultado.operador ||
+      (perfilSesion?.perfil === "Administrador"
+        ? (operadorCumplimientoSemanal.value || "Todos los operadores")
+        : (perfilSesion?.operador || "Operador asignado"));
 
+    const reporte = document.createElement("article");
+    reporte.className = "reporte-cumplimiento-documento";
+
+    const cabecera = document.createElement("header");
+    cabecera.className = "reporte-cumplimiento-cabecera";
+    const titulo = document.createElement("div");
+    titulo.className = "reporte-cumplimiento-titulo";
+    const marca = document.createElement("div");
+    marca.className = "reporte-cumplimiento-marca";
+    marca.textContent = "AQUA BUILDERS";
+    const subtitulo = document.createElement("div");
+    subtitulo.className = "reporte-cumplimiento-subtitulo";
+    subtitulo.textContent = "MANTENIMIENTO DE PISCINAS";
+    const nombreReporte = document.createElement("h2");
+    nombreReporte.textContent = "REPORTE DE CUMPLIMIENTO SEMANAL";
+    titulo.append(marca, subtitulo, nombreReporte);
+
+    const datosPeriodo = document.createElement("div");
+    datosPeriodo.className = "reporte-cumplimiento-periodo";
+    const periodo = document.createElement("strong");
+    periodo.textContent = "PERÍODO";
+    const periodoValor = document.createElement("span");
+    periodoValor.textContent =
+      fechaLegibleCumplimiento(fechaDesde) + " al " +
+      fechaLegibleCumplimiento(fechaHasta);
+    const operadorEtiqueta = document.createElement("strong");
+    operadorEtiqueta.textContent = "OPERADOR";
+    const operadorValor = document.createElement("span");
+    operadorValor.textContent = operador;
+    datosPeriodo.append(periodo, periodoValor, operadorEtiqueta, operadorValor);
+    cabecera.append(titulo, datosPeriodo);
+    reporte.appendChild(cabecera);
+
+    const indicadores = [
+      ["CLIENTES", resumen.clientes ?? filasOrdenadas.length],
+      ["VISITAS ESPERADAS", resumen.programadasEsperadas ?? 0],
+      ["PROGRAMADAS", resumen.programadasRealizadas ?? 0],
+      ["NO PROGRAMADAS", resumen.noProgramadas ?? 0],
+      ["REALIZADAS", resumen.totalRealizadas ?? 0],
+      ["PENDIENTES", resumen.pendientes ?? 0]
+    ];
+    const resumenVisual = document.createElement("section");
+    resumenVisual.className = "reporte-cumplimiento-resumen";
+    indicadores.forEach(([etiqueta, valor]) => {
+      const tarjeta = document.createElement("div");
+      tarjeta.className = "reporte-cumplimiento-indicador";
+      const valorNodo = document.createElement("strong");
+      valorNodo.textContent = String(valor);
+      const etiquetaNodo = document.createElement("span");
+      etiquetaNodo.textContent = etiqueta;
+      tarjeta.append(valorNodo, etiquetaNodo);
+      resumenVisual.appendChild(tarjeta);
+    });
+    reporte.appendChild(resumenVisual);
+
+    const tituloDetalle = document.createElement("h3");
+    tituloDetalle.className = "reporte-cumplimiento-detalle-titulo";
+    tituloDetalle.textContent = "DETALLE POR CLIENTE";
+    reporte.appendChild(tituloDetalle);
+
+    const tabla = document.createElement("table");
+    tabla.className = "tabla-cumplimiento-semanal";
+    const thead = document.createElement("thead");
+    const encabezado = document.createElement("tr");
+    [
+      "Cliente", "Operador", "Esperadas", "Programadas",
+      "No programadas", "Realizadas", "Pendientes", "Cumplimiento"
+    ].forEach(tituloColumna => agregarCeldaCumplimiento(encabezado, tituloColumna, true));
+    thead.appendChild(encabezado);
+    tabla.appendChild(thead);
+
+    const tbody = document.createElement("tbody");
     filasOrdenadas.forEach(item => {
       const fila = document.createElement("tr");
       [
@@ -3625,12 +3908,31 @@ function iniciarReintentosSincronizacion() {
         item.pendientes,
         (Number(item.cumplimiento) || 0).toFixed(1) + "%"
       ].forEach(valor => agregarCeldaCumplimiento(fila, valor, false));
-      tabla.appendChild(fila);
+      tbody.appendChild(fila);
     });
+    tabla.appendChild(tbody);
+    reporte.appendChild(tabla);
 
-    contenedorTabla.appendChild(tabla);
-    resultadoCumplimientoSemanal.appendChild(contenedorTabla);
+    if (!filasOrdenadas.length) {
+      const vacio = document.createElement("p");
+      vacio.className = "reporte-cumplimiento-vacio";
+      vacio.textContent = "No hay clientes con visitas programadas para esta semana.";
+      reporte.appendChild(vacio);
+    }
+
+    const pie = document.createElement("footer");
+    pie.className = "reporte-cumplimiento-pie";
+    pie.textContent = "AQUA BUILDERS · Reporte generado desde App Mantenimiento Piscinas";
+    reporte.appendChild(pie);
+
+    resultadoCumplimientoSemanal.appendChild(reporte);
+    btnImprimirCumplimientoSemanal.hidden = false;
   }
+
+  btnImprimirCumplimientoSemanal.addEventListener("click", () => {
+    if (!resultadoCumplimientoSemanal.querySelector(".reporte-cumplimiento-documento")) return;
+    window.print();
+  });
 
   btnConsultarCumplimientoSemanal.addEventListener("click", async () => {
     if (btnConsultarCumplimientoSemanal.disabled) return;
@@ -3708,6 +4010,7 @@ function iniciarReintentosSincronizacion() {
         })();
     } catch (error) {
       resultadoCumplimientoSemanal.replaceChildren();
+      btnImprimirCumplimientoSemanal.hidden = true;
       estadoCumplimientoSemanal.textContent =
         "No se pudo consultar el reporte en Google Sheets: " +
         (error?.message || String(error));
