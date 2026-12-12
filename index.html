@@ -1733,6 +1733,9 @@
     <p id="estadoSesion" class="indicador indicador-sesion" role="status" aria-live="polite">
       Verificando sesión de Google...
     </p>
+    <p id="contadorSesion" class="indicador indicador-sesion" role="status" aria-live="off" hidden>
+      Tiempo restante de sesión: calculando...
+    </p>
     <p id="estadoInternet" class="indicador indicador-conexion" role="status" aria-live="polite">
       Comprobando acceso a Internet...
     </p>
@@ -2129,6 +2132,47 @@ function actualizarEstadoSesion(mensaje) {
   estadoSesion.textContent = mensaje;
 }
 
+// Cuenta regresiva basada en la hora local registrada al crear la sesión.
+// No modifica ni renueva la vigencia: el servidor sigue siendo la autoridad.
+let intervaloContadorSesion = null;
+
+function actualizarContadorSesion() {
+  const contador = document.getElementById("contadorSesion");
+  if (!contador) return;
+
+  if (!sessionTokenPWA) {
+    contador.hidden = true;
+    if (intervaloContadorSesion !== null) {
+      clearInterval(intervaloContadorSesion);
+      intervaloContadorSesion = null;
+    }
+    return;
+  }
+
+  contador.hidden = false;
+  const inicio = Number(localStorage.getItem(CLAVE_INICIO_SESION_PWA) || 0);
+  if (!inicio || !Number.isFinite(inicio) || inicio > Date.now()) {
+    contador.textContent = "Tiempo restante de sesión: no disponible";
+  } else {
+    const restante = Math.max(0, DURACION_SESION_PWA_MS - (Date.now() - inicio));
+    if (restante === 0) {
+      contador.textContent = "Sesión vencida. Inicia sesión nuevamente.";
+    } else {
+      const minutos = Math.ceil(restante / 60000);
+      const horasRestantes = Math.floor(minutos / 60);
+      const minutosRestantes = minutos % 60;
+      contador.textContent =
+        "Tiempo restante de sesión: " +
+        (horasRestantes ? horasRestantes + " h " : "") +
+        minutosRestantes + " min";
+    }
+  }
+
+  if (intervaloContadorSesion === null) {
+    intervaloContadorSesion = setInterval(actualizarContadorSesion, 60000);
+  }
+}
+
 function actualizarAvisoInicioSesion() {
   const aviso = document.getElementById("avisoSesionCaducada");
   aviso.hidden = !navigator.onLine || !conexionDisponible || Boolean(sessionTokenPWA);
@@ -2273,6 +2317,7 @@ async function restaurarSesionGuardada() {
       }
     }
     actualizarAvisoInicioSesion();
+    actualizarContadorSesion();
     document.getElementById("btnCerrarSesion").hidden = false;
     document.getElementById("autorizacionFotos").hidden =
       resultado.perfil !== "Administrador";
@@ -2317,6 +2362,7 @@ async function restaurarSesionGuardada() {
       );
       perfilSesion = null;
       actualizarAvisoInicioSesion();
+      actualizarContadorSesion();
       document.getElementById("btnCerrarSesion").hidden = true;
       document.getElementById("autorizacionFotos").hidden = true;
       actualizarUbicacionBotonGoogle();
@@ -2355,6 +2401,7 @@ async function cerrarSesionVoluntaria() {
   perfilSesion = null;
   document.getElementById("selectorClientesAsignados").hidden = true;
   actualizarAvisoInicioSesion();
+  actualizarContadorSesion();
   document.getElementById("btnCerrarSesion").hidden = true;
   document.getElementById("autorizacionFotos").hidden = true;
   actualizarUbicacionBotonGoogle();
@@ -2540,6 +2587,7 @@ async function recibirCredencialGoogle(respuesta) {
     sessionTokenPWA = sesion.sessionToken;
     localStorage.setItem(CLAVE_SESION_PWA, sessionTokenPWA);
     localStorage.setItem(CLAVE_INICIO_SESION_PWA, String(Date.now() - 60000));
+    actualizarContadorSesion();
     perfilSesion = sesion;
     document.getElementById("selectorClientesAsignados").hidden = hayParametrosVisita;
     actualizarAvisoInicioSesion();
@@ -5623,6 +5671,7 @@ window.addEventListener("offline", () => {
 
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
+    actualizarContadorSesion();
     // Al volver al primer plano, comprobar por separado Internet y Apps Script.
     comprobarInternet();
     comprobarConexionReal().then(intentarSincronizacionAutomatica);
@@ -5632,6 +5681,7 @@ document.addEventListener("visibilitychange", () => {
 window.addEventListener("pageshow", () => {
   // pageshow también se dispara al restaurar una PWA desde segundo plano
   // o desde la caché de navegación. Comprobar Internet y Apps Script.
+  actualizarContadorSesion();
   comprobarInternet();
   comprobarConexionReal().then(intentarSincronizacionAutomatica);
 });
