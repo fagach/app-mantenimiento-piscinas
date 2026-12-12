@@ -622,9 +622,39 @@
     .modo-collage #lista,
     .modo-collage #exportar,
     .modo-collage #accesoGoogle,
-    .modo-collage #autorizacionFotos {
+    .modo-collage #autorizacionFotos,
+    .modo-reportes #formulario,
+    .modo-reportes #estado,
+    .modo-reportes .titulo-visitas,
+    .modo-reportes .nota-registros,
+    .modo-reportes #lista,
+    .modo-reportes #exportar,
+    .modo-reportes #accesoGoogle,
+    .modo-reportes #autorizacionFotos,
+    .modo-reportes #seccionCollage {
       display: none !important;
     }
+    .reportes-panel {
+      margin-top: 8px;
+      padding: 14px;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      background: #ffffff;
+    }
+    .reportes-panel h2 { margin-top: 0; }
+    .reportes-lista {
+      display: grid;
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .reporte-opcion {
+      padding: 12px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      background: #f8fafc;
+    }
+    .reporte-opcion strong { display: block; margin-bottom: 4px; }
+    .reportes-volver { margin: 12px auto 0; }
     @media (max-width: 380px) {
       .collage-filtros { grid-template-columns: 1fr; }
       .collage-filtros .filtro-operador { grid-column: auto; }
@@ -1208,6 +1238,29 @@
 
 
   </section>
+  <section id="seccionReportes" class="reportes-panel" hidden>
+    <h2>Reportes y Consultas</h2>
+    <p class="note">Selecciona el informe que deseas consultar.</p>
+    <div class="reportes-lista">
+      <div class="reporte-opcion">
+        <strong>1. Cumplimiento semanal</strong>
+        <span class="note">Consulta el cumplimiento de las visitas programadas por semana y operador.</span>
+      </div>
+      <div class="reporte-opcion">
+        <strong>2. Visitas por clientes</strong>
+        <span class="note">Consulta el historial de visitas por cliente y período. Los operadores verán únicamente sus clientes asignados; supervisores y administradores podrán consultar todos.</span>
+      </div>
+      <div class="reporte-opcion">
+        <strong>3. Productos utilizados</strong>
+        <span class="note">Consulta el consumo de productos registrado en las visitas.</span>
+      </div>
+      <div class="reporte-opcion">
+        <strong>4. Reporte de novedades</strong>
+        <span class="note">Consulta las novedades registradas durante el mantenimiento.</span>
+      </div>
+    </div>
+    <button type="button" class="secondary reportes-volver" id="btnVolverReportes">Volver al mantenimiento</button>
+  </section>
 <form id="formulario">
   <section id="selectorClientesAsignados" hidden>
     <div class="acciones-clientes-asignados">
@@ -1371,7 +1424,7 @@
         <path d="m4 18 4-4 3 3 2-2 4 4"/>
       </svg>
     </button>
-    <span id="iconoConsultas" role="img" aria-label="Reportes y Consultas" title="Reportes y Consultas">
+    <button type="button" id="iconoConsultas" aria-label="Abrir Reportes y Consultas" title="Reportes y Consultas">
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         <path d="M6 3.5h8l4 4V13"/>
         <path d="M14 3.5v4h4"/>
@@ -1380,7 +1433,7 @@
         <circle cx="17" cy="17" r="3.5"/>
         <path d="m19.6 19.6 2 2"/>
       </svg>
-    </span>
+    </button>
   </div>
 </form>
 
@@ -3353,6 +3406,21 @@ function iniciarReintentosSincronizacion() {
   document.getElementById("btnVolverMantenimiento").addEventListener("click", () => {
     mainApp.classList.remove("modo-collage");
     seccionCollage.hidden = true;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  const seccionReportes = document.getElementById("seccionReportes");
+  document.getElementById("iconoConsultas").addEventListener("click", () => {
+    mainApp.classList.remove("modo-collage");
+    seccionCollage.hidden = true;
+    mainApp.classList.add("modo-reportes");
+    seccionReportes.hidden = false;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  document.getElementById("btnVolverReportes").addEventListener("click", () => {
+    mainApp.classList.remove("modo-reportes");
+    seccionReportes.hidden = true;
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
