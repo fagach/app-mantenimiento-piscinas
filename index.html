@@ -1245,7 +1245,7 @@
     }
     .reporte-cumplimiento-resumen {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 7px;
       margin: 13px 0 17px;
     }
@@ -3881,10 +3881,19 @@ function iniciarReintentosSincronizacion() {
     cabecera.append(titulo, datosPeriodo);
     reporte.appendChild(cabecera);
 
+    const totalContratadas = Number(resumen.programadasEsperadas ?? 0);
+    const totalRealizadas = Number(resumen.totalRealizadas ?? 0);
+    const porcentajeGeneral = totalContratadas > 0
+      ? (totalRealizadas / totalContratadas) * 100
+      : 0;
+    const formatoPorcentaje = valor =>
+      (Number.isInteger(valor) ? String(valor) : valor.toFixed(1)) + "%";
+
     const indicadores = [
-      ["VISITAS CONTRATADAS", resumen.programadasEsperadas ?? 0],
-      ["VISITAS REALIZADAS", resumen.totalRealizadas ?? 0],
-      ["VISITAS PENDIENTES", resumen.pendientes ?? 0]
+      ["VISITAS CONTRATADAS", totalContratadas],
+      ["VISITAS REALIZADAS", totalRealizadas],
+      ["VISITAS PENDIENTES", resumen.pendientes ?? 0],
+      ["CUMPLIMIENTO", formatoPorcentaje(porcentajeGeneral)]
     ];
     const resumenVisual = document.createElement("section");
     resumenVisual.className = "reporte-cumplimiento-resumen";
@@ -3908,7 +3917,7 @@ function iniciarReintentosSincronizacion() {
     const tabla = document.createElement("table");
     tabla.className = "tabla-cumplimiento-semanal";
     const columnas = document.createElement("colgroup");
-    ["30%", "25%", "15%", "15%", "15%"].forEach(ancho => {
+    ["27%", "23%", "12.5%", "12.5%", "12.5%", "12.5%"].forEach(ancho => {
       const columna = document.createElement("col");
       columna.style.width = ancho;
       columnas.appendChild(columna);
@@ -3926,12 +3935,12 @@ function iniciarReintentosSincronizacion() {
     encabezado.appendChild(encabezadoOperador);
     const encabezadoVisitas = document.createElement("th");
     encabezadoVisitas.textContent = "Visitas";
-    encabezadoVisitas.colSpan = 3;
+    encabezadoVisitas.colSpan = 4;
     encabezadoVisitas.className = "encabezado-grupo-visitas";
     encabezado.appendChild(encabezadoVisitas);
     thead.appendChild(encabezado);
     const subencabezado = document.createElement("tr");
-    ["Contratadas", "Realizadas", "Pendientes"].forEach(texto => {
+    ["Contratadas", "Realizadas", "Pendientes", "% Cumplimiento"].forEach(texto => {
       agregarCeldaCumplimiento(subencabezado, texto, true);
     });
     thead.appendChild(subencabezado);
@@ -3940,12 +3949,18 @@ function iniciarReintentosSincronizacion() {
     const tbody = document.createElement("tbody");
     filasOrdenadas.forEach(item => {
       const fila = document.createElement("tr");
+      const contratadas = Number(item.programadasEsperadas ?? 0);
+      const realizadas = Number(item.totalRealizadas ?? 0);
+      const porcentajeCliente = contratadas > 0
+        ? formatoPorcentaje((realizadas / contratadas) * 100)
+        : "0%";
       [
         item.cliente,
         item.operador,
-        item.programadasEsperadas,
-        item.totalRealizadas,
-        item.pendientes
+        contratadas,
+        realizadas,
+        item.pendientes,
+        porcentajeCliente
       ].forEach(valor => agregarCeldaCumplimiento(fila, valor, false));
       tbody.appendChild(fila);
     });
