@@ -1187,6 +1187,11 @@
 
   
     /* Cuatro acciones del reporte, centradas y distribuidas uniformemente. */
+    .acciones-reporte.acciones-volver-mantenimiento {
+      display: flex;
+      justify-content: center;
+      margin-top: 12px;
+    }
     .acciones-reporte {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1572,6 +1577,13 @@
       <div class="reporte-opcion">
         <strong>4. Reporte de novedades</strong>
         <span class="note">Consulta las novedades registradas durante el mantenimiento.</span>
+      </div>
+      <div class="acciones-reporte acciones-volver-mantenimiento" aria-label="Volver a mantenimiento">
+        <button type="button" class="accion-reporte" id="btnVolverMantenimientoDesdeReportes"
+                aria-label="Volver al mantenimiento" title="Volver al mantenimiento">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8"></path><path d="M5 10v10h14V10M9 20v-6h6v6"></path></svg>
+          <span>Mantenimiento</span>
+        </button>
       </div>
     </div>
     <div id="panelCumplimientoSemanal" hidden>
@@ -3809,12 +3821,21 @@ function iniciarReintentosSincronizacion() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
-  document.getElementById("btnVolverReportes").addEventListener("click", () => {
+  function volverDeReportesAMantenimiento() {
     limpiarEstadoReportes();
     mainApp.classList.remove("modo-reportes");
     seccionReportes.hidden = true;
     window.scrollTo({ top: 0, behavior: "smooth" });
-  });
+  }
+
+  document.getElementById("btnVolverReportes").addEventListener(
+    "click",
+    volverDeReportesAMantenimiento
+  );
+  document.getElementById("btnVolverMantenimientoDesdeReportes").addEventListener(
+    "click",
+    volverDeReportesAMantenimiento
+  );
 
   const opcionCumplimientoSemanal =
     document.getElementById("opcionCumplimientoSemanal");
