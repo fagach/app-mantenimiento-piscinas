@@ -3826,6 +3826,29 @@ function iniciarReintentosSincronizacion() {
     listaReportes.hidden = true;
     panelCumplimientoSemanal.hidden = false;
 
+    // La restauración de sesión ocurre en segundo plano al iniciar la PWA.
+    // Si el usuario abre este reporte antes de que termine, recuperar y validar
+    // el perfil aquí evita ocultar intermitentemente el filtro de Administrador.
+    if (!perfilSesion && sessionTokenPWA && navigator.onLine) {
+      filtroOperadorCumplimiento.hidden = true;
+      estadoCumplimientoSemanal.textContent = "Verificando perfil de Administrador...";
+      try {
+        const sesion = await solicitarServidor({
+          accion: "validarSesion",
+          sessionToken: sessionTokenPWA
+        });
+        if (!sesion || !sesion.ok || !sesion.valida) {
+          throw new Error(sesion?.error || "No se pudo validar la sesión.");
+        }
+        perfilSesion = sesion;
+      } catch (error) {
+        estadoCumplimientoSemanal.textContent =
+          "No se pudo verificar tu perfil. Vuelve a intentarlo: " +
+          (error?.message || String(error));
+        return;
+      }
+    }
+
     const esAdministrador = perfilSesion?.perfil === "Administrador";
     filtroOperadorCumplimiento.hidden = !esAdministrador;
 
