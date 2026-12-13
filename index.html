@@ -4235,24 +4235,28 @@ function iniciarReintentosSincronizacion() {
       };
 
       const drawTableHeader = (y) => {
-        const h1=7,h2=8;
+        const h1=8,h2=12;
         let x=margin;
         pdf.setFillColor(8,126,139); pdf.setDrawColor(7,89,133); pdf.setTextColor(255,255,255);
         pdf.rect(x,y,cols[0].width,h1+h2,"FD");
         pdf.rect(x+cols[0].width,y,cols[1].width,h1+h2,"FD");
         pdf.setFont("helvetica","bold"); pdf.setFontSize(7);
-        pdf.text("Cliente",x+2,y+9);
-        pdf.text("Operador",x+cols[0].width+cols[1].width/2,y+9,{align:"center"});
+        pdf.text("Cliente",x+2,y+11);
+        pdf.text("Operador",x+cols[0].width+cols[1].width/2,y+11,{align:"center"});
         const vx=x+cols[0].width+cols[1].width;
         const vw=cols.slice(2).reduce((sum,c)=>sum+c.width,0);
         pdf.rect(vx,y,vw,h1,"FD");
-        pdf.text("Visitas",vx+vw/2,y+4.8,{align:"center"});
+        pdf.setFontSize(7);
+        pdf.text("VISITAS",vx+vw/2,y+5.3,{align:"center"});
         x=vx;
-        cols.slice(2).forEach(c=>{
+        cols.slice(2).forEach((c,i)=>{
           pdf.rect(x,y+h1,c.width,h2,"FD");
-          pdf.setFontSize(6);
-          const labelLines=pdf.splitTextToSize(c.title,c.width-2);
-          pdf.text(labelLines,x+c.width/2,y+h1+3.5,{align:"center"});
+          pdf.setFontSize(5.8);
+          const label = i===3 ? "% CUMPLIMIENTO" : c.title.toUpperCase();
+          const labelLines=pdf.splitTextToSize(label,c.width-1.5);
+          const lineHeight=2.8;
+          const textY=y+h1+(h2-(labelLines.length*lineHeight))/2+2.1;
+          pdf.text(labelLines,x+c.width/2,textY,{align:"center"});
           x+=c.width;
         });
         return y+h1+h2;
