@@ -4168,7 +4168,41 @@ function iniciarReintentosSincronizacion() {
             window.innerHeight
           ),
           scrollX: 0,
-          scrollY: 0
+          scrollY: 0,
+          onclone: (documentoClonado) => {
+            const documentoPDF = documentoClonado.querySelector(".reporte-cumplimiento-documento");
+            if (!documentoPDF) return;
+
+            documentoPDF.style.setProperty("width", "730px", "important");
+            documentoPDF.style.setProperty("min-width", "0", "important");
+            documentoPDF.style.setProperty("max-width", "730px", "important");
+            documentoPDF.style.setProperty("overflow", "visible", "important");
+            documentoPDF.style.setProperty("box-sizing", "border-box", "important");
+
+            [
+              ".reporte-cumplimiento-cabecera",
+              ".reporte-cumplimiento-resumen",
+              ".reporte-cumplimiento-detalle-titulo",
+              ".tabla-cumplimiento-semanal",
+              ".reporte-cumplimiento-pie"
+            ].forEach(selector => {
+              documentoPDF.querySelectorAll(selector).forEach(elemento => {
+                elemento.style.setProperty("width", "100%", "important");
+                elemento.style.setProperty("min-width", "0", "important");
+                elemento.style.setProperty("max-width", "100%", "important");
+                elemento.style.setProperty("box-sizing", "border-box", "important");
+              });
+            });
+
+            const tablaPDF = documentoPDF.querySelector(".tabla-cumplimiento-semanal");
+            if (tablaPDF) {
+              tablaPDF.style.setProperty("table-layout", "fixed", "important");
+              tablaPDF.querySelectorAll("th, td").forEach(celda => {
+                celda.style.setProperty("white-space", "normal", "important");
+                celda.style.setProperty("overflow-wrap", "anywhere", "important");
+              });
+            }
+          }
         },
         jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
         pagebreak: {
