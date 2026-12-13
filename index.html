@@ -4179,14 +4179,35 @@ function iniciarReintentosSincronizacion() {
       const indicadores = Array.from(reporte.querySelectorAll(".reporte-cumplimiento-indicador"))
         .map(n => ({ valor: n.querySelector("strong")?.textContent.trim() || "", label: n.querySelector("span")?.textContent.trim() || "" }));
 
+      // Convertir el SVG corporativo a PNG antes de insertarlo:
+      // jsPDF no garantiza soporte SVG con addImage en todos los navegadores móviles.
       let logoData = null;
       try {
-        const respuestaLogo = await fetch("./assets/logo-aqua-builders.svg");
-        if (respuestaLogo.ok) {
-          const svgLogo = await respuestaLogo.text();
-          logoData = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgLogo);
+        const respuestaLogo = await fetch("./assets/logo-aqua-builders.svg", { cache: "no-store" });
+        if (!respuestaLogo.ok) throw new Error("No se pudo cargar el logotipo.");
+        const svgLogo = await respuestaLogo.text();
+        const blobLogo = new Blob([svgLogo], { type: "image/svg+xml;charset=utf-8" });
+        const urlLogo = URL.createObjectURL(blobLogo);
+        try {
+          const imagenLogo = new Image();
+          await new Promise((resolve, reject) => {
+            imagenLogo.onload = resolve;
+            imagenLogo.onerror = () => reject(new Error("No se pudo convertir el logotipo."));
+            imagenLogo.src = urlLogo;
+          });
+          const lienzoLogo = document.createElement("canvas");
+          lienzoLogo.width = 600;
+          lienzoLogo.height = 600;
+          const contextoLogo = lienzoLogo.getContext("2d");
+          if (!contextoLogo) throw new Error("No se pudo preparar el logotipo.");
+          contextoLogo.drawImage(imagenLogo, 0, 0, 600, 600);
+          logoData = lienzoLogo.toDataURL("image/png");
+        } finally {
+          URL.revokeObjectURL(urlLogo);
         }
-      } catch (_) {}
+      } catch (errorLogo) {
+        console.error("Error preparando logotipo del PDF:", errorLogo);
+      }
 
       const drawHeader = (continuation = false) => {
         // Encabezado corporativo conservando la composición aprobada.
@@ -4235,31 +4256,52 @@ function iniciarReintentosSincronizacion() {
       };
 
       const drawTableHeader = (y) => {
-        const h1=8,h2=12;
-        let x=margin;
-        pdf.setFillColor(8,126,139); pdf.setDrawColor(7,89,133); pdf.setTextColor(255,255,255);
-        pdf.rect(x,y,cols[0].width,h1+h2,"FD");
-        pdf.rect(x+cols[0].width,y,cols[1].width,h1+h2,"FD");
-        pdf.setFont("helvetica","bold"); pdf.setFontSize(7);
-        pdf.text("Cliente",x+2,y+11);
-        pdf.text("Operador",x+cols[0].width+cols[1].width/2,y+11,{align:"center"});
-        const vx=x+cols[0].width+cols[1].width;
-        const vw=cols.slice(2).reduce((sum,c)=>sum+c.width,0);
-        pdf.rect(vx,y,vw,h1,"FD");
+        const h1 = 8, h2 = 12;
+        const teal = [8, 126, 139];
+        const border = [7, 89, 133];
+        const white = [255, 255, 255];
+        let x = margin;
+
+        // Dos columnas fijas y sus rótulos ocupan las dos alturas del encabezado.
+        pdf.setFillColor(...teal);
+        pdf.setDrawColor(...border);
+        pdf.rect(x, y, cols[0].width, h1 + h2, "F");
+        pdf.rect(x, y, cols[0].width, h1 + h2, "S");
+        pdf.rect(x + cols[0].width, y, cols[1].width, h1 + h2, "F");
+        pdf.rect(x + cols[0].width, y, cols[1].width, h1 + h2, "S");
+        pdf.setTextColor(...white);
+        pdf.setFont("helvetica", "bold");
         pdf.setFontSize(7);
-        pdf.text("VISITAS",vx+vw/2,y+5.3,{align:"center"});
-        x=vx;
-        cols.slice(2).forEach((c,i)=>{
-          pdf.rect(x,y+h1,c.width,h2,"FD");
+        pdf.text("CLIENTE", x + 2, y + 11);
+        pdf.text("OPERADOR", x + cols[0].width + cols[1].width / 2, y + 11, { align: "center" });
+
+        // Encabezado agrupado VISITAS y los cuatro subtítulos.
+        const vx = x + cols[0].width + cols[1].width;
+        const vw = cols.slice(2).reduce((sum, c) => sum + c.width, 0);
+        pdf.setFillColor(...teal);
+        pdf.rect(vx, y, vw, h1, "F");
+        pdf.rect(vx, y, vw, h1, "S");
+        pdf.setTextColor(...white);
+        pdf.setFont("helvetica", "bold");
+        pdf.setFontSize(7);
+        pdf.text("VISITAS", vx + vw / 2, y + 5.3, { align: "center" });
+
+        x = vx;
+        cols.slice(2).forEach((c, i) => {
+          pdf.setFillColor(...teal);
+          pdf.rect(x, y + h1, c.width, h2, "F");
+          pdf.rect(x, y + h1, c.width, h2, "S");
+          pdf.setTextColor(...white);
+          pdf.setFont("helvetica", "bold");
           pdf.setFontSize(5.8);
-          const label = i===3 ? "% CUMPLIMIENTO" : c.title.toUpperCase();
-          const labelLines=pdf.splitTextToSize(label,c.width-1.5);
-          const lineHeight=2.8;
-          const textY=y+h1+(h2-(labelLines.length*lineHeight))/2+2.1;
-          pdf.text(labelLines,x+c.width/2,textY,{align:"center"});
-          x+=c.width;
+          const label = c.title.toUpperCase();
+          const labelLines = pdf.splitTextToSize(label, c.width - 2);
+          const lineHeight = 2.8;
+          const textY = y + h1 + (h2 - labelLines.length * lineHeight) / 2 + 2.1;
+          pdf.text(labelLines, x + c.width / 2, textY, { align: "center" });
+          x += c.width;
         });
-        return y+h1+h2;
+        return y + h1 + h2;
       };
 
       let y=drawHeader(false);
