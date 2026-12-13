@@ -4214,11 +4214,12 @@ function iniciarReintentosSincronizacion() {
         pdf.setFillColor(7,89,133);
         pdf.roundedRect(margin,8,usableW,43,2,2,"F");
         if (logoData) {
-          try { pdf.addImage(logoData,"SVG",margin+5,12,48,15); } catch (_) {}
+          // Medidas iguales para conservar la proporción circular del logotipo.
+          try { pdf.addImage(logoData,"SVG",margin+5,10,22,22); } catch (_) {}
         }
         pdf.setTextColor(255,255,255);
         pdf.setFont("helvetica","normal"); pdf.setFontSize(7);
-        pdf.text("MANTENIMIENTO DE PISCINAS",margin+5,31);
+        pdf.text("MANTENIMIENTO DE PISCINAS",margin+5,36);
         pdf.setFont("helvetica","bold"); pdf.setFontSize(13);
         pdf.text("REPORTE CUMPLIMIENTO SEMANAL",pageW/2,44,{align:"center"});
         pdf.setFont("helvetica","bold"); pdf.setFontSize(7);
