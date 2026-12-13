@@ -4125,18 +4125,19 @@ function iniciarReintentosSincronizacion() {
   let promesaPrepararPDFCompartir = null;
 
   function cargarLibreriaPDFCompartir() {
-    if (window.html2pdf) return Promise.resolve();
-    if (window.promesaLibreriaHTML2PDF) return window.promesaLibreriaHTML2PDF;
-
-    window.promesaLibreriaHTML2PDF = new Promise((resolve, reject) => {
+    if (window.jspdf && window.jspdf.jsPDF) return Promise.resolve();
+    if (window.promesaLibreriaJsPDF) return window.promesaLibreriaJsPDF;
+    window.promesaLibreriaJsPDF = new Promise((resolve, reject) => {
       const script = document.createElement("script");
-      script.src = "https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js";
+      script.src = "https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js";
       script.async = true;
-      script.onload = () => window.html2pdf ? resolve() : reject(new Error("No se pudo inicializar el generador PDF."));
+      script.onload = () => window.jspdf && window.jspdf.jsPDF
+        ? resolve()
+        : reject(new Error("No se pudo inicializar el generador PDF."));
       script.onerror = () => reject(new Error("No se pudo cargar el generador PDF. Revisa tu conexión."));
       document.head.appendChild(script);
     });
-    return window.promesaLibreriaHTML2PDF;
+    return window.promesaLibreriaJsPDF;
   }
 
   async function prepararPDFParaCompartir() {
@@ -4153,91 +4154,118 @@ function iniciarReintentosSincronizacion() {
     estadoCumplimientoSemanal.textContent = "Preparando el PDF para compartir...";
     promesaPrepararPDFCompartir = (async () => {
       await cargarLibreriaPDFCompartir();
-      const opciones = {
-        margin: [8, 8, 8, 8],
-        filename: "reporte-cumplimiento-semanal.pdf",
-        image: { type: "jpeg", quality: 0.98 },
-        html2canvas: {
-          scale: 1.5,
-          useCORS: true,
-          backgroundColor: "#ffffff",
-          windowWidth: 1024,
-          windowHeight: Math.max(
-            reporte.scrollHeight,
-            document.documentElement.scrollHeight,
-            window.innerHeight
-          ),
-          scrollX: 0,
-          scrollY: 0,
-          onclone: (documentoClonado) => {
-            const htmlPDF = documentoClonado.documentElement;
-            const bodyPDF = documentoClonado.body;
-            const documentoPDF = documentoClonado.querySelector(".reporte-cumplimiento-documento");
-            if (!documentoPDF) return;
 
-            // A4 vertical: el lienzo completo se limita al ancho imprimible.
-            htmlPDF.style.setProperty("width", "720px", "important");
-            htmlPDF.style.setProperty("min-width", "720px", "important");
-            htmlPDF.style.setProperty("max-width", "720px", "important");
-            bodyPDF.style.setProperty("width", "720px", "important");
-            bodyPDF.style.setProperty("min-width", "720px", "important");
-            bodyPDF.style.setProperty("max-width", "720px", "important");
-            bodyPDF.style.setProperty("margin", "0", "important");
-            bodyPDF.style.setProperty("padding", "0", "important");
-            bodyPDF.style.setProperty("overflow", "visible", "important");
+      // PDF vectorial A4 vertical: no captura la pantalla ni rasteriza la tabla.
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
+      const pageW = 210, pageH = 297, margin = 8, usableW = pageW - margin * 2;
+      const cols = [
+        { title: "Cliente", width: 61, align: "left" },
+        { title: "Operador", width: 31, align: "center" },
+        { title: "Contratadas", width: 25.5, align: "center" },
+        { title: "Realizadas", width: 25.5, align: "center" },
+        { title: "Pendientes", width: 25.5, align: "center" },
+        { title: "% Cumplimiento", width: 25.5, align: "center" }
+      ];
+      const scaleW = usableW / cols.reduce((sum, c) => sum + c.width, 0);
+      cols.forEach(c => c.width *= scaleW);
+      const rows = Array.from(reporte.querySelectorAll(".tabla-cumplimiento-semanal tbody tr"))
+        .map(tr => Array.from(tr.cells).map(td => (td.textContent || "").trim()));
+      const encabezado = reporte.querySelector(".reporte-cumplimiento-cabecera");
+      const periodo = encabezado ? Array.from(encabezado.querySelectorAll(".reporte-cumplimiento-periodo span")).map(n => n.textContent.trim()) : [];
+      const operador = encabezado?.querySelector(".reporte-cumplimiento-periodo span:last-child")?.textContent.trim() || "Todos";
+      const indicadores = Array.from(reporte.querySelectorAll(".reporte-cumplimiento-indicador"))
+        .map(n => ({ valor: n.querySelector("strong")?.textContent.trim() || "", label: n.querySelector("span")?.textContent.trim() || "" }));
 
-            documentoPDF.style.setProperty("display", "block", "important");
-            documentoPDF.style.setProperty("position", "static", "important");
-            documentoPDF.style.setProperty("float", "none", "important");
-            documentoPDF.style.setProperty("width", "700px", "important");
-            documentoPDF.style.setProperty("min-width", "0", "important");
-            documentoPDF.style.setProperty("max-width", "700px", "important");
-            documentoPDF.style.setProperty("margin", "0 auto", "important");
-            documentoPDF.style.setProperty("padding", "10px", "important");
-            documentoPDF.style.setProperty("overflow", "visible", "important");
-            documentoPDF.style.setProperty("box-sizing", "border-box", "important");
-
-            documentoPDF.querySelectorAll(
-              ".reporte-cumplimiento-cabecera, .reporte-cumplimiento-resumen, .tabla-cumplimiento-semanal, .reporte-cumplimiento-pie"
-            ).forEach(elemento => {
-              elemento.style.setProperty("width", "100%", "important");
-              elemento.style.setProperty("min-width", "0", "important");
-              elemento.style.setProperty("max-width", "100%", "important");
-              elemento.style.setProperty("box-sizing", "border-box", "important");
-            });
-
-            const tablaPDF = documentoPDF.querySelector(".tabla-cumplimiento-semanal");
-            if (tablaPDF) {
-              tablaPDF.style.setProperty("width", "100%", "important");
-              tablaPDF.style.setProperty("min-width", "0", "important");
-              tablaPDF.style.setProperty("table-layout", "fixed", "important");
-              tablaPDF.querySelectorAll("th, td").forEach(celda => {
-                celda.style.setProperty("white-space", "normal", "important");
-                celda.style.setProperty("overflow-wrap", "break-word", "important");
-                celda.style.setProperty("word-break", "normal", "important");
-                celda.style.setProperty("padding", "4px 3px", "important");
-                celda.style.setProperty("font-size", "8px", "important");
-              });
-            }
-          }
-        },
-        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-        pagebreak: {
-          mode: ["css", "legacy"],
-          avoid: ["tr", ".reporte-cumplimiento-cabecera"]
+      const drawHeader = (continuation = false) => {
+        pdf.setFillColor(7, 89, 133); pdf.roundedRect(margin, 8, usableW, 25, 2, 2, "F");
+        pdf.setTextColor(255,255,255); pdf.setFont("helvetica","bold"); pdf.setFontSize(10);
+        pdf.text("AQUA BUILDERS", margin + 5, 16);
+        pdf.setFontSize(13); pdf.text("REPORTE CUMPLIMIENTO SEMANAL", pageW/2, 26, { align:"center" });
+        pdf.setTextColor(40,55,65); pdf.setFont("helvetica","normal"); pdf.setFontSize(8);
+        pdf.text(periodo.join("     ·     "), margin, 39);
+        pdf.text("OPERADOR: " + operador, pageW - margin, 39, { align:"right" });
+        let y = 45;
+        if (!continuation && indicadores.length) {
+          const gap = 2, cardW = (usableW - gap * (indicadores.length - 1)) / indicadores.length;
+          indicadores.forEach((item,i) => {
+            const x = margin + i * (cardW + gap);
+            pdf.setFillColor(241,247,250); pdf.setDrawColor(220,231,237);
+            pdf.roundedRect(x,y,cardW,17,1.5,1.5,"FD");
+            pdf.setTextColor(7,89,133); pdf.setFont("helvetica","bold"); pdf.setFontSize(12);
+            pdf.text(item.valor,x+cardW/2,y+7,{align:"center"});
+            pdf.setTextColor(71,85,105); pdf.setFontSize(5.5);
+            pdf.text(item.label.toUpperCase(),x+cardW/2,y+12,{align:"center",maxWidth:cardW-2});
+          });
+          y += 23;
+          pdf.setTextColor(7,89,133); pdf.setFont("helvetica","bold"); pdf.setFontSize(10);
+          pdf.text("DETALLE POR CLIENTE",margin,y);
+          y += 5;
+        } else {
+          pdf.setTextColor(7,89,133); pdf.setFont("helvetica","bold"); pdf.setFontSize(9);
+          pdf.text("DETALLE POR CLIENTE · CONTINUACIÓN",margin,y+2);
+          y += 7;
         }
+        return drawTableHeader(y);
       };
-      const blob = await window.html2pdf().set(opciones).from(reporte).outputPdf("blob");
-      archivoPDFCompartir = new File([blob], "reporte-cumplimiento-semanal.pdf", { type: "application/pdf" });
-      if (!navigator.canShare || !navigator.canShare({ files: [archivoPDFCompartir] })) {
+
+      const drawTableHeader = (y) => {
+        const h1=7, h2=7, x0=margin;
+        let x=x0;
+        pdf.setFillColor(8,126,139); pdf.setDrawColor(7,89,133); pdf.setTextColor(255,255,255);
+        pdf.rect(x,y,cols[0].width,h1+h2,"FD");
+        pdf.rect(x+cols[0].width,y,cols[1].width,h1+h2,"FD");
+        pdf.setFont("helvetica","bold"); pdf.setFontSize(7);
+        pdf.text("Cliente",x+2,y+8);
+        pdf.text("Operador",x+cols[0].width+cols[1].width/2,y+8,{align:"center"});
+        const visitsX=x+cols[0].width+cols[1].width;
+        const visitsW=cols.slice(2).reduce((a,c)=>a+c.width,0);
+        pdf.rect(visitsX,y,visitsW,h1,"FD");
+        pdf.text("Visitas",visitsX+visitsW/2,y+4.7,{align:"center"});
+        x=visitsX;
+        cols.slice(2).forEach(c=>{
+          pdf.rect(x,y+h1,c.width,h2,"FD");
+          pdf.setFontSize(6.2);
+          const lines=pdf.splitTextToSize(c.title,c.width-2);
+          pdf.text(lines,x+c.width/2,y+h1+3.2,{align:"center"});
+          x+=c.width;
+        });
+        return y+h1+h2;
+      };
+
+      let y=drawHeader(false);
+      const bottom=pageH-12;
+      rows.forEach((row,index)=>{
+        const cellLines=row.map((value,i)=>pdf.splitTextToSize(String(value ?? ""),cols[i].width-(i===0?4:3)));
+        const lineH=3.2;
+        const rowH=Math.max(7,...cellLines.map(lines=>lines.length*lineH+3));
+        if(y+rowH>bottom){
+          pdf.addPage();
+          y=drawHeader(true);
+        }
+        let x=margin;
+        if(index%2===1) pdf.setFillColor(241,247,250); else pdf.setFillColor(255,255,255);
+        cols.forEach((c,i)=>{
+          pdf.setDrawColor(216,226,232);
+          pdf.rect(x,y,c.width,rowH,"FD");
+          pdf.setTextColor(35,45,55); pdf.setFont("helvetica","normal"); pdf.setFontSize(7);
+          const lines=cellLines[i];
+          const textY=y+(rowH-(lines.length*lineH))/2+lineH*0.75;
+          pdf.text(lines,i===0?x+2:x+c.width/2,textY,{align:i===0?"left":"center"});
+          x+=c.width;
+        });
+        y+=rowH;
+      });
+      const blob=pdf.output("blob");
+      archivoPDFCompartir=new File([blob],"reporte-cumplimiento-semanal.pdf",{type:"application/pdf"});
+      if(!navigator.canShare || !navigator.canShare({files:[archivoPDFCompartir]}))
         throw new Error("Este navegador no permite compartir archivos PDF directamente.");
-      }
-      estadoCumplimientoSemanal.textContent = "PDF listo. Pulsa Compartir para elegir WhatsApp u otra aplicación.";
-      btnCompartir.disabled = false;
-    })().catch(error => {
-      archivoPDFCompartir = null;
-      estadoCumplimientoSemanal.textContent = error.message || "No se pudo preparar el PDF para compartir.";
-      btnCompartir.disabled = false;
+      estadoCumplimientoSemanal.textContent="PDF listo. Pulsa Compartir para elegir WhatsApp u otra aplicación.";
+      btnCompartir.disabled=false;
+    })().catch(error=>{
+      archivoPDFCompartir=null;
+      estadoCumplimientoSemanal.textContent=error.message||"No se pudo preparar el PDF para compartir.";
+      btnCompartir.disabled=false;
     });
     await promesaPrepararPDFCompartir;
   }
