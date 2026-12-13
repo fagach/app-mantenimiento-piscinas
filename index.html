@@ -1186,16 +1186,18 @@
     }
 
   
-    /* Acciones compactas del reporte: cinco iconos en una sola fila. */
+    /* Cuatro acciones del reporte, centradas y distribuidas uniformemente. */
     .acciones-reporte {
       display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      align-items: start;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      align-items: stretch;
+      justify-items: stretch;
       gap: 7px;
       width: 100%;
       margin: 12px 0 8px;
     }
     .acciones-reporte .accion-reporte {
+      box-sizing: border-box;
       display: flex !important;
       flex-direction: column;
       align-items: center;
@@ -1220,6 +1222,7 @@
       display: block;
       width: 23px;
       height: 23px;
+      min-width: 23px;
       flex: 0 0 23px;
       fill: none;
       stroke: currentColor;
