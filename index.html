@@ -4170,36 +4170,53 @@ function iniciarReintentosSincronizacion() {
           scrollX: 0,
           scrollY: 0,
           onclone: (documentoClonado) => {
+            const htmlPDF = documentoClonado.documentElement;
+            const bodyPDF = documentoClonado.body;
             const documentoPDF = documentoClonado.querySelector(".reporte-cumplimiento-documento");
             if (!documentoPDF) return;
 
-            documentoPDF.style.setProperty("width", "730px", "important");
+            // A4 vertical: el lienzo completo se limita al ancho imprimible.
+            htmlPDF.style.setProperty("width", "720px", "important");
+            htmlPDF.style.setProperty("min-width", "720px", "important");
+            htmlPDF.style.setProperty("max-width", "720px", "important");
+            bodyPDF.style.setProperty("width", "720px", "important");
+            bodyPDF.style.setProperty("min-width", "720px", "important");
+            bodyPDF.style.setProperty("max-width", "720px", "important");
+            bodyPDF.style.setProperty("margin", "0", "important");
+            bodyPDF.style.setProperty("padding", "0", "important");
+            bodyPDF.style.setProperty("overflow", "visible", "important");
+
+            documentoPDF.style.setProperty("display", "block", "important");
+            documentoPDF.style.setProperty("position", "static", "important");
+            documentoPDF.style.setProperty("float", "none", "important");
+            documentoPDF.style.setProperty("width", "700px", "important");
             documentoPDF.style.setProperty("min-width", "0", "important");
-            documentoPDF.style.setProperty("max-width", "730px", "important");
+            documentoPDF.style.setProperty("max-width", "700px", "important");
+            documentoPDF.style.setProperty("margin", "0 auto", "important");
+            documentoPDF.style.setProperty("padding", "10px", "important");
             documentoPDF.style.setProperty("overflow", "visible", "important");
             documentoPDF.style.setProperty("box-sizing", "border-box", "important");
 
-            [
-              ".reporte-cumplimiento-cabecera",
-              ".reporte-cumplimiento-resumen",
-              ".reporte-cumplimiento-detalle-titulo",
-              ".tabla-cumplimiento-semanal",
-              ".reporte-cumplimiento-pie"
-            ].forEach(selector => {
-              documentoPDF.querySelectorAll(selector).forEach(elemento => {
-                elemento.style.setProperty("width", "100%", "important");
-                elemento.style.setProperty("min-width", "0", "important");
-                elemento.style.setProperty("max-width", "100%", "important");
-                elemento.style.setProperty("box-sizing", "border-box", "important");
-              });
+            documentoPDF.querySelectorAll(
+              ".reporte-cumplimiento-cabecera, .reporte-cumplimiento-resumen, .tabla-cumplimiento-semanal, .reporte-cumplimiento-pie"
+            ).forEach(elemento => {
+              elemento.style.setProperty("width", "100%", "important");
+              elemento.style.setProperty("min-width", "0", "important");
+              elemento.style.setProperty("max-width", "100%", "important");
+              elemento.style.setProperty("box-sizing", "border-box", "important");
             });
 
             const tablaPDF = documentoPDF.querySelector(".tabla-cumplimiento-semanal");
             if (tablaPDF) {
+              tablaPDF.style.setProperty("width", "100%", "important");
+              tablaPDF.style.setProperty("min-width", "0", "important");
               tablaPDF.style.setProperty("table-layout", "fixed", "important");
               tablaPDF.querySelectorAll("th, td").forEach(celda => {
                 celda.style.setProperty("white-space", "normal", "important");
-                celda.style.setProperty("overflow-wrap", "anywhere", "important");
+                celda.style.setProperty("overflow-wrap", "break-word", "important");
+                celda.style.setProperty("word-break", "normal", "important");
+                celda.style.setProperty("padding", "4px 3px", "important");
+                celda.style.setProperty("font-size", "8px", "important");
               });
             }
           }
