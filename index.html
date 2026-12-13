@@ -1587,12 +1587,7 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
           <span>Consultar</span>
         </button>
-        <button type="button" class="accion-reporte" id="btnImprimirCumplimientoSemanal"
-                aria-label="Descargar" title="Descargar">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5"></path><path d="M5 17v4h14v-4"></path></svg>
-          <span>Descargar</span>
-        </button>
-        <button type="button" class="accion-reporte" id="btnCompartirCumplimientoSemanal"
+        <button type="button" class="accion-reporte" id="btnCompartirCumplimientoSemanal" disabled
                 aria-label="Compartir por WhatsApp" title="Compartir por WhatsApp">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"></path></svg>
           <span>Compartir</span>
@@ -3935,15 +3930,12 @@ function iniciarReintentosSincronizacion() {
     fila.appendChild(celda);
   }
 
-  const btnImprimirCumplimientoSemanal =
-    document.getElementById("btnImprimirCumplimientoSemanal");
-
   function limpiarEstadoReportes() {
     panelCumplimientoSemanal.hidden = true;
     listaReportes.hidden = false;
     resultadoCumplimientoSemanal.replaceChildren();
     estadoCumplimientoSemanal.textContent = "";
-    btnImprimirCumplimientoSemanal.hidden = true;
+    document.getElementById("btnCompartirCumplimientoSemanal").disabled = true;
     btnConsultarCumplimientoSemanal.disabled = false;
     fechaCumplimientoSemanal.value = lunesSemanaActualCumplimiento();
     operadorCumplimientoSemanal.value = "";
@@ -4117,7 +4109,6 @@ function iniciarReintentosSincronizacion() {
     reporte.appendChild(pie);
 
     resultadoCumplimientoSemanal.appendChild(reporte);
-    btnImprimirCumplimientoSemanal.hidden = false;
     prepararPDFParaCompartir();
   }
 
@@ -4360,15 +4351,10 @@ function iniciarReintentosSincronizacion() {
     })().catch(error=>{
       archivoPDFCompartir=null;
       estadoCumplimientoSemanal.textContent=error.message||"No se pudo preparar el PDF para compartir.";
-      btnCompartir.disabled=false;
+      btnCompartir.disabled=true;
     });
     await promesaPrepararPDFCompartir;
   }
-
-  btnImprimirCumplimientoSemanal.addEventListener("click", () => {
-    if (!resultadoCumplimientoSemanal.querySelector(".reporte-cumplimiento-documento")) return;
-    window.print();
-  });
 
   document.getElementById("btnCompartirCumplimientoSemanal").addEventListener("click", async () => {
     if (!resultadoCumplimientoSemanal.querySelector(".reporte-cumplimiento-documento")) {
@@ -4469,7 +4455,7 @@ function iniciarReintentosSincronizacion() {
         })();
     } catch (error) {
       resultadoCumplimientoSemanal.replaceChildren();
-      btnImprimirCumplimientoSemanal.hidden = true;
+      document.getElementById("btnCompartirCumplimientoSemanal").disabled = true;
       estadoCumplimientoSemanal.textContent =
         "No se pudo consultar el reporte en Google Sheets: " +
         (error?.message || String(error));
