@@ -4338,7 +4338,20 @@ function iniciarReintentosSincronizacion() {
         pdf.setTextColor(60,70,80); pdf.setFont("helvetica","normal"); pdf.setFontSize(8);
         pdf.text("No hay clientes con visitas programadas para esta semana.",margin,y+6);
       }
-            const blob=pdf.output("blob");
+            // Numeración visible en el pie de todas las páginas del PDF.
+      const totalPaginas = pdf.getNumberOfPages();
+      for (let pagina = 1; pagina <= totalPaginas; pagina++) {
+        pdf.setPage(pagina);
+        pdf.setDrawColor(216,226,232);
+        pdf.setLineWidth(0.2);
+        pdf.line(margin,289,pageW-margin,289);
+        pdf.setTextColor(100,116,139);
+        pdf.setFont("helvetica","normal");
+        pdf.setFontSize(7);
+        pdf.text(`Pág. ${pagina} / ${totalPaginas}`,pageW-margin,293,{align:"right"});
+      }
+
+      const blob=pdf.output("blob");
       archivoPDFCompartir=new File([blob],"reporte-cumplimiento-semanal.pdf",{type:"application/pdf"});
       if(!navigator.canShare || !navigator.canShare({files:[archivoPDFCompartir]}))
         throw new Error("Este navegador no permite compartir archivos PDF directamente.");
