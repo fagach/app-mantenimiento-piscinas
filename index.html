@@ -4210,6 +4210,9 @@ function iniciarReintentosSincronizacion() {
       }
 
       const drawHeader = (continuation = false) => {
+        // En páginas posteriores se repiten únicamente los encabezados de columnas.
+        if (continuation) return drawTableHeader(12);
+
         // Encabezado corporativo conservando la composición aprobada.
         pdf.setFillColor(7,89,133);
         pdf.roundedRect(margin,8,usableW,43,2,2,"F");
