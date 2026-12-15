@@ -3891,7 +3891,7 @@ function iniciarReintentosSincronizacion() {
     }
 
     const puedeConsultarCumplimiento =
-      tienePermisoSesion("cumplimiento semanal");
+      tienePermisoSesion("cumplimiento semanal", ["Sí", "Solo propio"]);
     const puedeElegirOperador =
       tienePermisoSesion("elegir operador");
 
