@@ -3903,6 +3903,15 @@ function iniciarReintentosSincronizacion() {
       return;
     }
 
+    // Los perfiles sin permiso para elegir operador no necesitan ni deben
+    // solicitar la lista global de operadores.
+    if (!puedeElegirOperador) {
+      operadorCumplimientoSemanal.replaceChildren();
+      operadorCumplimientoSemanal.disabled = true;
+      estadoCumplimientoSemanal.textContent = "";
+      return;
+    }
+
     operadorCumplimientoSemanal.replaceChildren();
     const opcionTodos = document.createElement("option");
     opcionTodos.value = "";
