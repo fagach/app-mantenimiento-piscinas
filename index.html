@@ -2064,13 +2064,24 @@ const estadoConexion = document.getElementById("estadoConexion");
 const estadoInternet = document.getElementById("estadoInternet");
 let googleIdentityInicializado = false;
 
+function tienePermisoSesion(nombrePermiso, valoresPermitidos = ["Sí"]) {
+  if (!perfilSesion || !perfilSesion.permisos) return false;
+
+  const clave = String(nombrePermiso || "").trim().toLowerCase();
+  const valor = String(perfilSesion.permisos[clave] || "").trim().toLowerCase();
+
+  return valoresPermitidos.some(permitido =>
+    valor === String(permitido || "").trim().toLowerCase()
+  );
+}
+
 function actualizarUbicacionBotonGoogle() {
   const botonGoogle = document.getElementById("botonGoogle");
   const textoAccesoDrive = document.getElementById("textoAccesoDrive");
-  const esAdministradorActivo =
-    Boolean(sessionTokenPWA) && perfilSesion?.perfil === "Administrador";
+  const puedeAutorizarCarpeta =
+    Boolean(sessionTokenPWA) && tienePermisoSesion("autorizar carpeta");
 
-  if (esAdministradorActivo) {
+  if (puedeAutorizarCarpeta) {
     document.getElementById("btnAutorizarCarpeta")
       .insertAdjacentElement("beforebegin", textoAccesoDrive);
     document.getElementById("btnAutorizarCarpeta")
@@ -2400,12 +2411,14 @@ async function restaurarSesionGuardada() {
     actualizarAvisoInicioSesion();
     actualizarContadorSesion();
     document.getElementById("btnCerrarSesion").hidden = false;
+    const puedeAutorizarCarpeta =
+      tienePermisoSesion("autorizar carpeta");
     document.getElementById("autorizacionFotos").hidden =
-      resultado.perfil !== "Administrador";
+      !puedeAutorizarCarpeta;
     actualizarUbicacionBotonGoogle();
     estadoUsuario.textContent = "Sesión recuperada: " + resultado.correo + ".";
     actualizarContadorSesion();
-    if (resultado.perfil === "Administrador") {
+    if (puedeAutorizarCarpeta) {
       const estadoCarpeta = document.getElementById("estadoAutorizacionFotos");
       estadoCarpeta.textContent = "Consultando autorización de la carpeta...";
       try {
@@ -2685,7 +2698,9 @@ async function recibirCredencialGoogle(respuesta) {
     estadoUsuario.textContent = "Sesión iniciada como " + correoGoogle + ".";
 
     const panel = document.getElementById("autorizacionFotos");
-    if (sesion.perfil === "Administrador") {
+    const puedeAutorizarCarpeta =
+      tienePermisoSesion("autorizar carpeta");
+    if (puedeAutorizarCarpeta) {
       panel.hidden = false;
       const estadoCarpeta = document.getElementById("estadoAutorizacionFotos");
       estadoCarpeta.textContent = "Consultando autorización de la carpeta...";
@@ -3857,7 +3872,7 @@ function iniciarReintentosSincronizacion() {
     // el perfil aquí evita ocultar intermitentemente el filtro de Administrador.
     if (!perfilSesion && sessionTokenPWA && navigator.onLine) {
       filtroOperadorCumplimiento.hidden = true;
-      estadoCumplimientoSemanal.textContent = "Verificando perfil de Administrador...";
+      estadoCumplimientoSemanal.textContent = "Verificando permisos de la sesión...";
       try {
         const sesion = await solicitarServidor({
           accion: "validarSesion",
@@ -3875,10 +3890,18 @@ function iniciarReintentosSincronizacion() {
       }
     }
 
-    const esAdministrador = perfilSesion?.perfil === "Administrador";
-    filtroOperadorCumplimiento.hidden = !esAdministrador;
+    const puedeConsultarCumplimiento =
+      tienePermisoSesion("cumplimiento semanal");
+    const puedeElegirOperador =
+      tienePermisoSesion("elegir operador");
 
-    if (!esAdministrador) return;
+    filtroOperadorCumplimiento.hidden = !puedeElegirOperador;
+
+    if (!puedeConsultarCumplimiento) {
+      estadoCumplimientoSemanal.textContent =
+        "Tu perfil no tiene permiso para consultar el cumplimiento semanal.";
+      return;
+    }
 
     operadorCumplimientoSemanal.replaceChildren();
     const opcionTodos = document.createElement("option");
@@ -4024,7 +4047,7 @@ function iniciarReintentosSincronizacion() {
         String(sabado.getDate()).padStart(2, "0");
     })();
     const operador = resultado.operador ||
-      (perfilSesion?.perfil === "Administrador"
+      (tienePermisoSesion("elegir operador")
         ? (operadorCumplimientoSemanal.value || "Todos los operadores")
         : (perfilSesion?.operador || "Operador asignado"));
 
@@ -4451,9 +4474,19 @@ function iniciarReintentosSincronizacion() {
       return;
     }
 
-    const esAdministrador =
-      perfilSesion.perfil === "Administrador";
-    const operadorSeleccionado = esAdministrador
+    const puedeConsultarCumplimiento =
+      tienePermisoSesion("cumplimiento semanal");
+    const puedeElegirOperador =
+      tienePermisoSesion("elegir operador");
+
+    if (!puedeConsultarCumplimiento) {
+      estadoCumplimientoSemanal.textContent =
+        "Tu perfil no tiene permiso para consultar el cumplimiento semanal.";
+      resultadoCumplimientoSemanal.replaceChildren();
+      return;
+    }
+
+    const operadorSeleccionado = puedeElegirOperador
       ? operadorCumplimientoSemanal.value
       : "";
 
@@ -4473,7 +4506,7 @@ function iniciarReintentosSincronizacion() {
         throw new Error(respuesta?.error || "La respuesta del reporte no es válida.");
       }
 
-      if (esAdministrador && Array.isArray(respuesta.operadores)) {
+      if (puedeElegirOperador && Array.isArray(respuesta.operadores)) {
         const seleccionAnterior = operadorCumplimientoSemanal.value;
         operadorCumplimientoSemanal.replaceChildren();
         const opcionTodos = document.createElement("option");
