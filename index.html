@@ -2516,9 +2516,9 @@ document.getElementById("btnCerrarSesion")
   .addEventListener("click", cerrarSesionVoluntaria);
 
 function iniciarAutorizacionCarpeta() {
-  if (!idTokenGoogle) {
+  if (!sessionTokenPWA || !idTokenGoogle) {
     estadoUsuario.textContent =
-      "Primero debes identificarte con Google.";
+      "Necesitas una sesión PWA activa y una identidad de Google verificada.";
     return;
   }
 
@@ -2562,9 +2562,9 @@ window.addEventListener("message", function(event) {
   if (tipoMensaje !== "PICKER_LISTO" && tipoMensaje !== "RESULTADO_PICKER") return;
 
   if (tipoMensaje === "PICKER_LISTO") {
-    if (!idTokenGoogle || !event.source) {
+    if (!sessionTokenPWA || !idTokenGoogle || !event.source) {
       estadoFotos.textContent =
-        "El selector avisó que está listo, pero no hay una sesión de Google disponible.";
+        "El selector avisó que está listo, pero faltan la sesión PWA o la identidad de Google.";
       return;
     }
 
@@ -2574,6 +2574,7 @@ window.addEventListener("message", function(event) {
 
     event.source.postMessage({
       tipo: "AUTORIZAR_PICKER",
+      sessionToken: sessionTokenPWA,
       idToken: idTokenGoogle
     }, event.origin);
     return;
@@ -2627,6 +2628,7 @@ async function recibirCredencialGoogle(respuesta) {
 
       const identidad = await solicitarServidor({
         accion: "consultarPerfil",
+        sessionToken: sessionTokenPWA,
         idToken: credencialGoogle
       });
       if (!identidad || !identidad.ok) {
@@ -2638,11 +2640,14 @@ async function recibirCredencialGoogle(respuesta) {
       ) {
         throw new Error("La cuenta de Google no coincide con la sesión activa.");
       }
+      const permisoAutorizarCarpeta =
+        identidad.permisos &&
+        identidad.permisos["autorizar carpeta"];
+
       if (
-        sesionActual.perfil !== "Administrador" ||
-        identidad.perfil !== "Administrador"
+        String(permisoAutorizarCarpeta || "").trim().toLowerCase() !== "sí"
       ) {
-        throw new Error("Solo el administrador puede autorizar la carpeta.");
+        throw new Error("Tu perfil no tiene permiso para autorizar la carpeta.");
       }
 
       perfilSesion = sesionActual;
