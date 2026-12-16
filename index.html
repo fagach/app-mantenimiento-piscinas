@@ -2075,6 +2075,27 @@ function tienePermisoSesion(nombrePermiso, valoresPermitidos = ["Sí"]) {
   );
 }
 
+function actualizarAccesoFotografiasCollage() {
+  const boton = document.getElementById("btnAbrirCollage");
+  const seccion = document.getElementById("seccionCollage");
+  const selector = document.querySelector("#seccionCollage .filtro-operador");
+  const puedeVerFotografias = tienePermisoSesion(
+    "fotografías",
+    ["Sí", "Solo propias"]
+  );
+  const puedeElegirOperador = tienePermisoSesion("elegir operador");
+
+  if (boton) boton.hidden = !puedeVerFotografias;
+  if (selector) selector.hidden = !puedeElegirOperador;
+
+  if (!puedeVerFotografias && seccion && !seccion.hidden) {
+    seccion.hidden = true;
+    document.querySelector("main")?.classList.remove("modo-collage");
+  }
+}
+
+actualizarAccesoFotografiasCollage();
+
 function actualizarUbicacionBotonGoogle() {
   const botonGoogle = document.getElementById("botonGoogle");
   const textoAccesoDrive = document.getElementById("textoAccesoDrive");
@@ -2352,6 +2373,7 @@ async function restaurarSesionGuardada() {
       throw new Error(resultado?.error || "La sesión ya no es válida.");
     }
     perfilSesion = resultado;
+    actualizarAccesoFotografiasCollage();
     document.getElementById("selectorClientesAsignados").hidden = hayParametrosVisita;
     // Con conexión, la fuente prioritaria es siempre la lista actual del servidor.
     // IndexedDB se utiliza como respaldo únicamente si falla la consulta online.
@@ -2455,6 +2477,7 @@ async function restaurarSesionGuardada() {
         console.warn("No se pudo borrar la lista de la sesión vencida:", error)
       );
       perfilSesion = null;
+      actualizarAccesoFotografiasCollage();
       actualizarAvisoInicioSesion();
       actualizarContadorSesion();
       document.getElementById("btnCerrarSesion").hidden = true;
@@ -2493,6 +2516,7 @@ async function cerrarSesionVoluntaria() {
   );
   idTokenGoogle = null;
   perfilSesion = null;
+  actualizarAccesoFotografiasCollage();
   document.getElementById("selectorClientesAsignados").hidden = true;
   actualizarAvisoInicioSesion();
   actualizarContadorSesion();
@@ -2664,6 +2688,7 @@ async function recibirCredencialGoogle(respuesta) {
       }
 
       perfilSesion = sesionActual;
+      actualizarAccesoFotografiasCollage();
       idTokenGoogle = credencialGoogle;
       document.getElementById("botonGoogle").hidden = false;
       estadoUsuario.textContent =
@@ -2688,6 +2713,7 @@ async function recibirCredencialGoogle(respuesta) {
     localStorage.setItem(CLAVE_INICIO_SESION_PWA, String(Date.now() - 60000));
     actualizarContadorSesion();
     perfilSesion = sesion;
+    actualizarAccesoFotografiasCollage();
     document.getElementById("selectorClientesAsignados").hidden = hayParametrosVisita;
     actualizarAvisoInicioSesion();
     idTokenGoogle = credencialGoogle;
@@ -3777,6 +3803,10 @@ function iniciarReintentosSincronizacion() {
 
   async function cargarOperadoresCollage() {
     if (operadoresCollageCargados || cargaOperadoresCollageEnCurso) return;
+    if (!tienePermisoSesion("fotografías", ["Sí", "Solo propias"])) {
+      estadoCollage.textContent = "Tu perfil no tiene permiso para consultar fotografías.";
+      return;
+    }
     if (!sessionTokenPWA) {
       estadoCollage.textContent = "Inicia sesión con Google para cargar los operadores.";
       return;
@@ -3790,22 +3820,25 @@ function iniciarReintentosSincronizacion() {
       if (!resultado || !resultado.ok) {
         throw new Error(resultado?.error || "No se pudo cargar la lista de operadores.");
       }
+      const puedeElegirOperador = tienePermisoSesion("elegir operador");
       const seleccionActual = campoOperadorCollage.value;
       campoOperadorCollage.replaceChildren();
-      const opcionTodos = document.createElement("option");
-      opcionTodos.value = "";
-      opcionTodos.textContent = "Todos";
-      campoOperadorCollage.appendChild(opcionTodos);
+      if (puedeElegirOperador) {
+        const opcionTodos = document.createElement("option");
+        opcionTodos.value = "";
+        opcionTodos.textContent = "Todos";
+        campoOperadorCollage.appendChild(opcionTodos);
+      }
       (resultado.operadores || []).forEach(nombre => {
         const opcion = document.createElement("option");
         opcion.value = nombre;
         opcion.textContent = nombre;
         campoOperadorCollage.appendChild(opcion);
       });
-      campoOperadorCollage.value =
+      campoOperadorCollage.value = puedeElegirOperador &&
         Array.from(campoOperadorCollage.options).some(opcion => opcion.value === seleccionActual)
           ? seleccionActual
-          : "";
+          : (puedeElegirOperador ? "" : (campoOperadorCollage.options[0]?.value || ""));
       operadoresCollageCargados = true;
     } catch (error) {
       estadoCollage.textContent = error.message || "No se pudo cargar la lista de operadores.";
@@ -3819,6 +3852,11 @@ function iniciarReintentosSincronizacion() {
   campoFechaHastaCollage.value = hoyCollage;
 
   document.getElementById("btnAbrirCollage").addEventListener("click", () => {
+    if (!tienePermisoSesion("fotografías", ["Sí", "Solo propias"])) {
+      estadoCollage.textContent = "Tu perfil no tiene permiso para consultar fotografías.";
+      return;
+    }
+    actualizarAccesoFotografiasCollage();
     btnGenerarCollage.disabled = true;
     mainApp.classList.add("modo-collage");
     seccionCollage.hidden = false;
@@ -5015,6 +5053,10 @@ function iniciarReintentosSincronizacion() {
 
   btnBuscarFotos.addEventListener("click", async () => {
     if (busquedaCollageEnCurso) return;
+    if (!tienePermisoSesion("fotografías", ["Sí", "Solo propias"])) {
+      estadoCollage.textContent = "Tu perfil no tiene permiso para consultar fotografías.";
+      return;
+    }
     if (!sessionTokenPWA) {
       estadoCollage.textContent = "Inicia sesión con Google desde la pantalla de mantenimiento antes de buscar fotografías.";
       return;
@@ -5757,6 +5799,7 @@ async function mostrarRegistros() {
         return;
       }
       perfilSesion = { perfil: snapshot.perfil, correo: snapshot.correo };
+      actualizarAccesoFotografiasCollage();
       mostrarListaClientesAsignados(
         snapshot.clientes,
         snapshot.operador,
