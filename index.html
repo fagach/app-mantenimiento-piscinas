@@ -3684,6 +3684,7 @@ async function sincronizarPendientes() {
           sessionTokenPWA = "";
           localStorage.removeItem(CLAVE_SESION_PWA);
           perfilSesion = null;
+          actualizarAccesoFotografiasCollage();
           actualizarAvisoInicioSesion();
           document.getElementById("btnCerrarSesion").hidden = true;
           document.getElementById("autorizacionFotos").hidden = true;
@@ -3920,6 +3921,7 @@ function iniciarReintentosSincronizacion() {
           throw new Error(sesion?.error || "No se pudo validar la sesión.");
         }
         perfilSesion = sesion;
+        actualizarAccesoFotografiasCollage();
       } catch (error) {
         estadoCumplimientoSemanal.textContent =
           "No se pudo verificar tu perfil. Vuelve a intentarlo: " +
