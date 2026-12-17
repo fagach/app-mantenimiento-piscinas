@@ -5267,6 +5267,29 @@ function iniciarReintentosSincronizacion() {
     if (db) await actualizarAvisoPendientes();
     iniciarComprobacionConexion();
   });
+
+  // Estos eventos deben permanecer dentro del mismo ámbito que el estado
+  // de conexión y las funciones de comprobación.
+  window.addEventListener("online", () => {
+    comprobarInternet();
+    comprobarConexionReal().then(intentarSincronizacionAutomatica);
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      actualizarContadorSesion();
+      comprobarInternet();
+      comprobarConexionReal().then(intentarSincronizacionAutomatica);
+    }
+  });
+
+  window.addEventListener("pageshow", () => {
+    actualizarContadorSesion();
+    comprobarInternet();
+    comprobarConexionReal().then(intentarSincronizacionAutomatica);
+  });
+
+  if (!conexionDisponible) iniciarComprobacionConexion();
   
   
 async function mostrarRegistros() {
@@ -6136,34 +6159,7 @@ async function solicitarServidor(solicitud) {
   });
 }
 
-window.addEventListener("online", () => {
-  comprobarInternet();
-  comprobarConexionReal().then(intentarSincronizacionAutomatica);
-});
 
-window.addEventListener("offline", () => {
-  actualizarAvisoInicioSesion();
-  comprobarInternet();
-});
-
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") {
-    actualizarContadorSesion();
-    // Al volver al primer plano, comprobar por separado Internet y Apps Script.
-    comprobarInternet();
-    comprobarConexionReal().then(intentarSincronizacionAutomatica);
-  }
-});
-
-window.addEventListener("pageshow", () => {
-  // pageshow también se dispara al restaurar una PWA desde segundo plano
-  // o desde la caché de navegación. Comprobar Internet y Apps Script.
-  actualizarContadorSesion();
-  comprobarInternet();
-  comprobarConexionReal().then(intentarSincronizacionAutomatica);
-});
-
-if (!conexionDisponible) iniciarComprobacionConexion();
 </script>
 
 </body>
