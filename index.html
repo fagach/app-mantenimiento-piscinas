@@ -2286,6 +2286,9 @@ function actualizarContadorSesion() {
   }
 }
 
+// Permite que el segundo bloque de scripts invoque el contador.
+window.actualizarContadorSesion = actualizarContadorSesion;
+
 function actualizarAvisoInicioSesion() {
   const aviso = document.getElementById("avisoSesionCaducada");
   aviso.hidden = !navigator.onLine || !conexionDisponible || Boolean(sessionTokenPWA);
